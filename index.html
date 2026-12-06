@@ -4,40 +4,41 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mis décimos</title>
-<script>
-  // Leer los números que manda el bot ANTES de que Telegram toque el fragmento de la URL.
-  (function () {
-    var m = (location.hash || "").match(/(?:^|[#&?])d=([A-Za-z0-9_-]+)/);
-    window.__DATOS_BOT__ = m ? m[1] : null;
-  })();
-</script>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<meta name="description" content="Guarda tus décimos de lotería y recibe un aviso si salen premiados.">
+<meta name="theme-color" content="#9c0f24">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mis décimos">
+<script src="config.js"></script>
 <style>
   :root {
-    --bg: var(--tg-theme-secondary-bg-color, #f2efe9);
-    --card: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color, #ffffff));
-    --text: var(--tg-theme-text-color, #1d1b19);
-    --hint: var(--tg-theme-hint-color, #8a847c);
-    --accent: var(--tg-theme-button-color, #b3122e);
-    --accent-text: var(--tg-theme-button-text-color, #ffffff);
-    --red: #b3122e;
-    --gold: #c99a2e;
-    --win: #1f8a4c;
-    --line: color-mix(in srgb, var(--hint) 22%, transparent);
-    --radius: 16px;
+    --bg: #f2efe9; --card: #ffffff; --text: #1d1b19; --hint: #8a847c;
+    --red: #b3122e; --gold: #c99a2e; --win: #1f8a4c;
+    --line: rgba(138,132,124,.22); --radius: 16px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #141213; --card: #211e1f; --text: #f1ece6; --hint: #9b938b; --line: rgba(155,147,139,.22); --win: #3fbf74; }
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--text);
     font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif; }
-  body { padding: 0 0 calc(110px + env(safe-area-inset-bottom)); min-height: 100vh; }
-  button { font: inherit; color: inherit; }
+  body { padding-bottom: calc(110px + env(safe-area-inset-bottom)); min-height: 100vh; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  [hidden] { display: none !important; }
+  .wrapmax { max-width: 560px; margin: 0 auto; }
 
-  header { position: relative; overflow: hidden; color: #fff; padding: 22px 20px 64px;
+  header { position: relative; overflow: hidden; color: #fff; padding: calc(18px + env(safe-area-inset-top)) 20px 64px;
     background: radial-gradient(120% 140% at 100% 0%, #d8343f 0%, #9c0f24 55%, #6d0a19 100%); }
   header::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .18;
     background-image: radial-gradient(#fff 1px, transparent 1.4px); background-size: 22px 22px; }
-  header h1 { margin: 0; font: 700 26px/1.1 Georgia, "Iowan Old Style", serif; letter-spacing: .2px; }
-  header .sub { margin-top: 6px; font-size: 14px; opacity: .9; display: flex; align-items: center; gap: 8px; }
+  .hrow { display: flex; align-items: center; justify-content: space-between; position: relative; z-index: 1; }
+  header h1 { margin: 0; font: 700 26px/1.1 Georgia, "Iowan Old Style", serif; }
+  .hola { font-size: 13px; opacity: .85; margin-top: 2px; }
+  .menuBtn { border: 0; background: rgba(255,255,255,.16); color: #fff; width: 38px; height: 38px; border-radius: 50%; font-size: 20px; line-height: 1; }
+  .sub { margin-top: 10px; position: relative; z-index: 1; }
   .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px;
     background: rgba(255,255,255,.16); font-size: 13px; font-weight: 600; }
   .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: #ffd66b; }
@@ -51,19 +52,28 @@
   .tabs button.on { background: var(--red); color: #fff; }
   .tabs small { font-weight: 500; opacity: .8; }
 
+  .card { background: var(--card); border-radius: var(--radius); padding: 14px 16px; margin: 12px 0; }
+  .aviso { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: start;
+    border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); background: color-mix(in srgb, var(--gold) 10%, var(--card)); }
+  .aviso .ico { font-size: 26px; grid-row: 1 / span 3; }
+  .aviso b { font-size: 15px; }
+  .aviso p { margin: 0; font-size: 13px; color: var(--hint); }
+  .aviso .acc { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .btn { border: 0; border-radius: 10px; padding: 9px 14px; background: var(--red); color: #fff; font-weight: 700; font-size: 14px; }
+  .btn.sec { background: var(--line); color: var(--text); }
+  .ok { border-color: color-mix(in srgb, var(--win) 40%, transparent); background: color-mix(in srgb, var(--win) 8%, var(--card)); }
+
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 12px 0 6px; background: var(--card);
     border-radius: var(--radius); padding: 12px 4px; text-align: center; }
   .stats div + div { border-left: 1px solid var(--line); }
   .stats b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
   .stats span { font-size: 12px; color: var(--hint); }
   .stats .win b { color: var(--win); }
-
   .note { font-size: 13px; color: var(--hint); margin: 10px 4px; }
-  .note a { color: var(--accent); cursor: pointer; text-decoration: none; font-weight: 600; }
+  .note a { color: var(--red); cursor: pointer; text-decoration: none; font-weight: 600; }
 
   .ticket { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px;
-    background: var(--card); border-radius: var(--radius); padding: 14px 16px 14px 22px; margin: 10px 0;
-    box-shadow: 0 1px 0 var(--line); animation: in .25s ease-out; }
+    background: var(--card); border-radius: var(--radius); padding: 14px 16px 14px 22px; margin: 10px 0; animation: in .25s ease-out; }
   @keyframes in { from { opacity: 0; transform: translateY(6px); } }
   .ticket::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 5px;
     border-radius: 0 4px 4px 0; background: linear-gradient(var(--gold), #e8c66a); }
@@ -71,28 +81,22 @@
   .num { font: 700 30px/1 Georgia, "Iowan Old Style", serif; letter-spacing: 3px; font-variant-numeric: tabular-nums; }
   .meta { grid-column: 1; font-size: 13px; color: var(--hint); }
   .meta i { color: var(--text); opacity: .75; }
-  .del { grid-row: 1 / span 2; grid-column: 2; border: 0; background: none; width: 36px; height: 36px; border-radius: 50%;
-    color: var(--hint); font-size: 18px; cursor: pointer; }
+  .del { grid-row: 1 / span 2; grid-column: 2; border: 0; background: none; width: 36px; height: 36px; border-radius: 50%; color: var(--hint); font-size: 18px; }
   .del:active { background: var(--line); }
   .prize { grid-column: 1 / -1; margin-top: 6px; padding: 8px 10px; border-radius: 10px; font-size: 13px;
     background: color-mix(in srgb, var(--win) 12%, transparent); color: var(--win); }
   .prize b { font-size: 15px; }
-
-  .empty { text-align: center; padding: 40px 20px; color: var(--hint); }
+  .empty { text-align: center; padding: 34px 20px; color: var(--hint); }
   .empty .big { font-size: 44px; }
 
-  .fab { position: fixed; right: 18px; bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 5;
+  .fab { position: fixed; right: max(18px, calc(50% - 262px)); bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 5;
     border: 0; border-radius: 99px; padding: 14px 20px; background: var(--red); color: #fff; font-weight: 700;
-    box-shadow: 0 8px 24px rgba(179,18,46,.35); cursor: pointer; }
-  .fab.up { bottom: calc(80px + env(safe-area-inset-bottom)); }
-  .savebar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
-    background: var(--card); box-shadow: 0 -4px 20px rgba(0,0,0,.08); display: none; }
-  .savebar button { width: 100%; border: 0; border-radius: 12px; padding: 14px; background: var(--accent);
-    color: var(--accent-text); font-weight: 700; cursor: pointer; }
+    box-shadow: 0 8px 24px rgba(179,18,46,.35); }
 
-  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 10; display: none; }
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 10; }
   .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; background: var(--card); border-radius: 20px 20px 0 0;
-    padding: 10px 18px calc(18px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .25s ease; }
+    padding: 10px 18px calc(18px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .25s ease;
+    max-width: 560px; margin: 0 auto; max-height: 92vh; overflow: auto; }
   .sheet.open { transform: none; }
   .sheet .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 12px; }
   .sheet h2 { margin: 0 0 14px; font: 700 20px Georgia, serif; }
@@ -102,31 +106,68 @@
   input:focus { border-color: var(--red); }
   input.numero { font: 700 32px Georgia, serif; letter-spacing: 8px; text-align: center; }
   .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .seg button { border: 1px solid var(--line); background: none; border-radius: 12px; padding: 10px 4px; font-size: 13px; cursor: pointer; }
+  .seg button { border: 1px solid var(--line); background: none; border-radius: 12px; padding: 10px 4px; font-size: 13px; }
   .seg button.on { border-color: var(--red); background: color-mix(in srgb, var(--red) 10%, transparent); color: var(--red); font-weight: 700; }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .juega { margin-top: 10px; font-size: 14px; }
   .juega b { color: var(--red); }
-  .add { width: 100%; margin-top: 18px; border: 0; border-radius: 12px; padding: 14px; background: var(--red);
-    color: #fff; font-weight: 700; cursor: pointer; }
+  .add { width: 100%; margin-top: 18px; border: 0; border-radius: 12px; padding: 14px; background: var(--red); color: #fff; font-weight: 700; }
   .add:disabled { opacity: .4; }
   .err { color: var(--red); font-size: 13px; min-height: 18px; margin-top: 6px; }
-  .banner { margin: 10px 0; padding: 10px 12px; border-radius: 12px; font-size: 13px;
-    background: color-mix(in srgb, var(--gold) 18%, transparent); }
+  .menu button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 14px 4px; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .menu button small { display: block; color: var(--hint); font-size: 12px; }
+  .menu .peligro { color: var(--red); }
+
+  /* bienvenida */
+  .welcome { min-height: 100vh; display: flex; flex-direction: column; color: #fff;
+    background: radial-gradient(120% 90% at 100% 0%, #d8343f 0%, #9c0f24 50%, #5e0815 100%); padding: calc(40px + env(safe-area-inset-top)) 22px 30px; }
+  .welcome h1 { font: 700 38px/1.05 Georgia, serif; margin: 20px 0 10px; }
+  .welcome p { opacity: .9; margin: 0 0 6px; }
+  .welcome .box { margin-top: auto; background: var(--card); color: var(--text); border-radius: 20px; padding: 18px; }
+  .welcome .ticketdemo { margin-top: 22px; background: #fbf4e4; color: #6d0a19; border-radius: 14px; padding: 14px 18px;
+    font: 700 40px Georgia, serif; letter-spacing: 6px; width: max-content; transform: rotate(-3deg); box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    border-left: 8px dotted #c99a2e; }
+  .toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20;
+    background: #1d1b19; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; max-width: 90vw; text-align: center; }
 </style>
 </head>
 <body>
+
+<!-- ======================= BIENVENIDA ======================= -->
+<section class="welcome" id="vBienvenida" hidden>
+  <div class="wrapmax" style="width:100%;display:flex;flex-direction:column;flex:1">
+    <div class="ticketdemo">79432</div>
+    <h1>Mis décimos</h1>
+    <p>Guarda los números que juegas esta Navidad y te aviso al momento si alguno sale premiado.</p>
+    <div class="box">
+      <label for="wNombre" style="margin-top:0">¿Cómo te llamas?</label>
+      <input id="wNombre" maxlength="40" placeholder="Tu nombre" autocomplete="given-name">
+      <label for="wCodigo">Código de invitación</label>
+      <input id="wCodigo" maxlength="20" placeholder="Te lo da quien te pasó el enlace" autocapitalize="characters" autocomplete="off">
+      <div class="err" id="wErr"></div>
+      <button class="add" id="wEntrar">Empezar</button>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= APP ======================= -->
+<div id="vApp" hidden>
 <header>
-  <h1>🎄 Mis décimos</h1>
-  <div class="sub"><span class="pill" id="estado"><span class="dot"></span><span id="estadoTxt">Cargando…</span></span></div>
+  <div class="wrapmax">
+    <div class="hrow">
+      <div><h1>🎄 Mis décimos</h1><div class="hola" id="hola"></div></div>
+      <button class="menuBtn" id="menuBtn" aria-label="Menú">⋯</button>
+    </div>
+    <div class="sub"><span class="pill" id="estado"><span class="dot"></span><span id="estadoTxt">Cargando…</span></span></div>
+  </div>
 </header>
 
-<div class="wrap">
+<div class="wrap wrapmax">
   <div class="tabs" id="tabs">
     <button data-s="navidad" class="on">Navidad <small id="cNav"></small></button>
     <button data-s="nino">El Niño <small id="cNino"></small></button>
   </div>
-  <div id="banner"></div>
+  <div id="avisoNotif"></div>
   <div class="stats">
     <div><b id="sNum">0</b><span>números</span></div>
     <div><b id="sJug">0 €</b><span>jugado</span></div>
@@ -135,15 +176,15 @@
   <div class="note" id="nota"></div>
   <div id="lista"></div>
 </div>
-
 <button class="fab" id="fab">＋ Añadir número</button>
-<div class="savebar" id="savebar"><button id="saveBtn">Guardar cambios</button></div>
+</div>
 
-<div class="sheet-bg" id="sheetBg"></div>
-<div class="sheet" id="sheet" role="dialog" aria-label="Añadir número">
+<!-- hoja: añadir -->
+<div class="sheet-bg" id="sheetBg" hidden></div>
+<div class="sheet" id="sheetAdd" role="dialog" aria-label="Añadir número">
   <div class="grab"></div>
-  <h2>Nuevo número</h2>
-  <input class="numero" id="fNum" inputmode="numeric" maxlength="5" placeholder="00000" autocomplete="off">
+  <h2 id="addTitulo">Nuevo número</h2>
+  <input class="numero" id="fNum" inputmode="numeric" maxlength="5" placeholder="00000" autocomplete="off" aria-label="Número">
   <label>¿Qué es?</label>
   <div class="seg" id="fTipo">
     <button data-t="decimo" class="on">🎫 Décimo<br><small>20 €</small></button>
@@ -152,70 +193,93 @@
   </div>
   <div id="fPart" hidden>
     <div class="row2">
-      <div><label>Precio pagado (€)</label><input id="fPrecio" inputmode="decimal" placeholder="5"></div>
-      <div><label>Donativo (€)</label><input id="fDon" inputmode="decimal" placeholder="1"></div>
+      <div><label for="fPrecio">Precio pagado (€)</label><input id="fPrecio" inputmode="decimal" placeholder="5"></div>
+      <div><label for="fDon">Donativo (€)</label><input id="fDon" inputmode="decimal" placeholder="1"></div>
     </div>
   </div>
-  <div id="fOtro" hidden><label>Euros jugados (p. ej. 40 si son dos décimos)</label><input id="fImp" inputmode="decimal" placeholder="40"></div>
+  <div id="fOtro" hidden><label for="fImp">Euros jugados (p. ej. 40 si son dos décimos)</label><input id="fImp" inputmode="decimal" placeholder="40"></div>
   <div class="juega" id="fJuega"></div>
-  <label>Nota (opcional)</label>
+  <label for="fNota">Nota (opcional)</label>
   <input id="fNota" maxlength="80" placeholder="De quién es, la peña…">
   <div class="err" id="fErr"></div>
   <button class="add" id="fAdd">Añadir</button>
 </div>
 
+<!-- hoja: menú -->
+<div class="sheet menu" id="sheetMenu" role="dialog" aria-label="Menú">
+  <div class="grab"></div>
+  <h2>Opciones</h2>
+  <button id="mInstalar" hidden>📲 Instalar la app<small>Para tenerla como una app más en tu móvil</small></button>
+  <button id="mNotif">🔔 Notificaciones<small id="mNotifTxt"></small></button>
+  <button id="mInvitar">👪 Invitar a alguien<small>Copia el enlace con el código de invitación</small></button>
+  <button id="mDispositivo">📱 Usar en otro dispositivo<small>Copia un enlace privado con tu cuenta. No lo compartas.</small></button>
+  <button id="mSalir" class="peligro">🗑️ Borrar mi cuenta<small>Elimina tus números de este servidor</small></button>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
 <script>
 (function () {
   "use strict";
-  var API = "https://api-loteria.pabloclementeperez.com/output/";
+  var API = window.CONFIG.api;
+  var FUENTE = "https://api-loteria.pabloclementeperez.com/output/";
   var SORTEOS = {
     navidad: { nombre: "Navidad", listado: "LoteriaNavidad.json", resumen: "LoteriaNavidadResumen.json", estado: "LoteriaNavidadCurrentStatus.json" },
     nino: { nombre: "El Niño", listado: "LoteriaElNino.json", resumen: "LoteriaElNinoResumen.json", estado: "LoteriaElNinoCurrentStatus.json" }
   };
-  var tg = window.Telegram && window.Telegram.WebApp;
-  var enTelegram = !!(tg && tg.initData);
   var $ = function (id) { return document.getElementById(id); };
+  var esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var instalada = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 
   // ---------- estado
-  var rev = 0, decimos = [], original = "", sorteo = porFecha(), tipo = "decimo";
-  var resultados = {}, estados = {}, modoPrueba = false;
+  var token = localStorage.getItem("token"), nombre = localStorage.getItem("nombre") || "";
+  var decimos = [], sorteo = porFecha(), tipo = "decimo", resultados = {}, estados = {}, modoPrueba = false;
+  var swReg = null, suscrito = false, promptInstalar = null;
+
+  // enlaces especiales: ?inv=CODIGO (invitación) y #t=TOKEN (otro dispositivo)
+  (function leerEnlace() {
+    var q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
+    if (q.get("inv")) { localStorage.setItem("invitacion", q.get("inv")); }
+    if (h.get("t")) { token = h.get("t"); localStorage.setItem("token", token); }
+    if (q.get("inv") || h.get("t")) history.replaceState(null, "", location.pathname);
+  })();
 
   function porFecha() {
     var d = new Date(), m = d.getMonth() + 1, dia = d.getDate();
     return (m === 12 && dia > 22) || (m === 1 && dia <= 6) ? "nino" : "navidad";
   }
-  function b64decode(s) {
-    s = s.replace(/-/g, "+").replace(/_/g, "/");
-    while (s.length % 4) s += "=";
-    var bin = atob(s), bytes = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return new TextDecoder().decode(bytes);
-  }
-  function cargarDatos() {
-    var crudo = window.__DATOS_BOT__;
-    try {
-      if (crudo) {
-        var d = JSON.parse(b64decode(crudo));
-        rev = d.r || 0;
-        decimos = (d.d || []).map(function (x) { return { numero: +x[0], importe: +x[1], sorteo: x[2] === "n" ? "nino" : "navidad", nota: x[3] || "" }; });
-      } else if (!enTelegram) {
-        decimos = JSON.parse(localStorage.getItem("decimos-prueba") || "[]");
-      }
-    } catch (e) { decimos = []; }
-    original = JSON.stringify(decimos);
-  }
 
-  // ---------- formato
+  // ---------- utilidades
   function euros(x) {
-    var r = Math.round(Math.abs(x) * 100) / 100, partes = r.toFixed(r % 1 ? 2 : 0).split(".");
-    var entero = partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-    return (x < 0 ? "-" : "") + entero + (partes[1] ? "," + partes[1] : "") + " €";
+    var r = Math.round(Math.abs(x) * 100) / 100, p = r.toFixed(r % 1 ? 2 : 0).split(".");
+    return (x < 0 ? "-" : "") + p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (p[1] ? "," + p[1] : "") + " €";
   }
   function pad(n) { return String(n).padStart(5, "0"); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function leerEuros(v) { var n = parseFloat(String(v || "").replace(",", ".").replace("€", "")); return isFinite(n) ? Math.round(n * 100) / 100 : NaN; }
+  var tToast;
+  function toast(t) { var e = $("toast"); e.textContent = t; e.hidden = false; clearTimeout(tToast); tToast = setTimeout(function () { e.hidden = true; }, 3200); }
+  function copiar(texto, msg) {
+    var hecho = function () { toast(msg); };
+    if (navigator.share && /android|iphone|ipad/i.test(navigator.userAgent)) { navigator.share({ text: texto }).catch(function () {}); return; }
+    if (navigator.clipboard) navigator.clipboard.writeText(texto).then(hecho, function () { prompt("Copia este enlace:", texto); });
+    else prompt("Copia este enlace:", texto);
+  }
 
-  // ---------- premios (mismo cálculo que el bot)
+  function api(metodo, ruta, cuerpo) {
+    var op = { method: metodo, headers: { "Content-Type": "application/json" } };
+    if (token) op.headers.Authorization = "Bearer " + token;
+    if (cuerpo) op.body = JSON.stringify(cuerpo);
+    return fetch(API + ruta, op).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (r.status === 401) { salir(true); throw new Error("Tu sesión no es válida. Vuelve a entrar."); }
+        if (!r.ok) throw new Error(d.error || "Error " + r.status);
+        return d;
+      });
+    });
+  }
+
+  // ---------- premios (mismo cálculo que el servidor)
   function desglose(s, numero, billete, res) {
     if (s === "nino") {
       if (res.Primer_premio === numero) return ["🥇 Primer premio"];
@@ -223,10 +287,10 @@
       if (res.Tercer_Premio === numero) return ["🥉 Tercer premio"];
       return [billete === 200 ? "Reintegro" : "Premio"];
     }
-    var partes = [], resto = billete / 10, p1 = res.numero1, p2 = res.numero2, p3 = res.numero3;
+    var partes = [], resto = billete / 10, p1 = res.numero1, p2 = res.numero2, p3 = res.numero3, i;
     var mayores = [["numero1", "🥇 EL GORDO", 400000], ["numero2", "🥈 Segundo premio", 125000], ["numero3", "🥉 Tercer premio", 50000],
       ["numero4", "Cuarto premio", 20000], ["numero5", "Cuarto premio", 20000]];
-    for (var i = 6; i <= 13; i++) mayores.push(["numero" + i, "Quinto premio", 6000]);
+    for (i = 6; i <= 13; i++) mayores.push(["numero" + i, "Quinto premio", 6000]);
     for (i = 0; i < mayores.length; i++) if (res[mayores[i][0]] === numero) { partes.push(mayores[i][1]); resto -= mayores[i][2]; break; }
     if (numero === p1) return partes;
     function quitar(imp, txt) { if (resto + 1e-9 >= imp) { resto -= imp; partes.push(txt); } }
@@ -246,11 +310,9 @@
     return partes.length ? partes : ["Premio"];
   }
 
-  // ---------- datos de la lotería
-  function getJSON(f) { return fetch(API + f, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
-  function cargarEstado(s) {
-    return getJSON(SORTEOS[s].estado).then(function (e) { estados[s] = e; return e; });
-  }
+  // ---------- resultados públicos
+  function getJSON(f) { return fetch(FUENTE + f, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  function cargarEstado(s) { return getJSON(SORTEOS[s].estado).then(function (e) { estados[s] = e; return e; }); }
   function cargarResultados(s, permitirAnterior) {
     var e = estados[s];
     if (!e || (e.status < 1 && !permitirAnterior)) return Promise.resolve(null);
@@ -263,7 +325,6 @@
       return resultados[s];
     });
   }
-
   function cuentaAtras(iso) {
     var ms = new Date(iso) - new Date();
     if (!(ms > 0)) return "";
@@ -271,26 +332,66 @@
     return d ? "faltan " + d + " día" + (d !== 1 ? "s" : "") + " y " + h + " h" : "faltan " + h + " h " + m + " min";
   }
   function pintarEstado() {
-    var e = estados[sorteo], pill = $("estado");
+    var e = estados[sorteo], pill = $("estado"), txt;
     pill.classList.remove("live");
     if (!e) { $("estadoTxt").textContent = "Sin conexión con los resultados"; return; }
-    var txt;
-    if (e.status === 0) {
-      var f = new Date(e.drawDate);
-      txt = "Sorteo " + f.getDate() + "/" + (f.getMonth() + 1) + " · " + cuentaAtras(e.drawDate);
-    } else if (e.status === 1) { txt = "🔴 Sorteo en directo"; pill.classList.add("live"); }
+    if (e.status === 0) { var f = new Date(e.drawDate); txt = "Sorteo " + f.getDate() + "/" + (f.getMonth() + 1) + " · " + cuentaAtras(e.drawDate); }
+    else if (e.status === 1) { txt = "🔴 Sorteo en directo"; pill.classList.add("live"); }
     else if (e.status < 4) txt = "Sorteo terminado · resultados provisionales";
     else txt = "Lista oficial publicada";
     $("estadoTxt").textContent = txt;
   }
 
+  // ---------- notificaciones
+  function soportaPush() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
+  function b64aBytes(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var b = atob(s), o = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; }
+
+  function revisarSuscripcion() {
+    if (!swReg || !soportaPush() || Notification.permission !== "granted") { suscrito = false; return Promise.resolve(); }
+    return swReg.pushManager.getSubscription().then(function (sub) {
+      if (!sub) { suscrito = false; return; }
+      suscrito = true;
+      return api("POST", "/api/suscripcion", sub.toJSON()).catch(function () {});  // re-sincronizar por si cambió
+    });
+  }
+  function activarNotificaciones() {
+    if (!soportaPush()) return toast(esIOS && !instalada ? "Primero añade la app a la pantalla de inicio" : "Este navegador no admite notificaciones");
+    Notification.requestPermission().then(function (p) {
+      if (p !== "granted") { pintarAviso(); return toast("No has dado permiso para las notificaciones"); }
+      return api("GET", "/api/config").then(function (c) {
+        return swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64aBytes(c.vapidPublic) });
+      }).then(function (sub) { return api("POST", "/api/suscripcion", sub.toJSON()); })
+        .then(function () { suscrito = true; pintarAviso(); return api("POST", "/api/prueba"); })
+        .then(function (r) { toast(r.enviadas ? "¡Listo! Te he mandado una notificación de prueba" : "Activadas, pero la prueba no llegó"); })
+        .catch(function (e) { toast("No se pudieron activar: " + e.message); });
+    });
+  }
+  function pintarAviso() {
+    var html = "";
+    if (!soportaPush() && esIOS && !instalada) {
+      html = '<div class="card aviso"><div class="ico">📲</div><b>Para recibir avisos en iPhone</b>' +
+        "<p>Pulsa el botón <b>Compartir</b> (el cuadrado con la flecha ⬆️) y elige <b>Añadir a pantalla de inicio</b>. " +
+        "Luego abre <b>Mis décimos</b> desde ese icono y activa los avisos.</p></div>";
+    } else if (!soportaPush()) {
+      html = '<div class="card aviso"><div class="ico">⚠️</div><b>Este navegador no admite avisos</b><p>Prueba con Chrome en Android o Safari en iPhone (añadiendo la app a la pantalla de inicio).</p></div>';
+    } else if (Notification.permission === "denied") {
+      html = '<div class="card aviso"><div class="ico">🔕</div><b>Has bloqueado las notificaciones</b><p>Actívalas en los ajustes del navegador para esta web y vuelve a abrir la app.</p></div>';
+    } else if (!suscrito) {
+      html = '<div class="card aviso"><div class="ico">🔔</div><b>Activa los avisos</b><p>Así te llega una notificación al momento si sale premiado alguno de tus números, aunque tengas la app cerrada.</p>' +
+        '<div class="acc"><button class="btn" id="btnNotif">Activar avisos</button></div></div>';
+    }
+    $("avisoNotif").innerHTML = html;
+    var b = $("btnNotif"); if (b) b.onclick = activarNotificaciones;
+    $("mNotifTxt").textContent = suscrito ? "Activadas en este dispositivo · pulsa para enviar una prueba" : "Desactivadas en este dispositivo · pulsa para activarlas";
+  }
+
   // ---------- pintar
   function agrupado(s) {
     var g = {};
-    decimos.forEach(function (d, i) {
+    decimos.forEach(function (d) {
       if (d.sorteo !== s) return;
-      var x = g[d.numero] || (g[d.numero] = { numero: d.numero, importe: 0, notas: [], idx: [] });
-      x.importe += d.importe; x.idx.push(i);
+      var x = g[d.numero] || (g[d.numero] = { numero: d.numero, importe: 0, notas: [], ids: [] });
+      x.importe += d.importe; x.ids.push(d.id);
       if (d.nota) x.notas.push(d.nota);
     });
     return Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return a.numero - b.numero; });
@@ -299,28 +400,25 @@
     document.querySelectorAll("#tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.s === sorteo); });
     $("cNav").textContent = agrupado("navidad").length || "";
     $("cNino").textContent = agrupado("nino").length || "";
+    $("hola").textContent = nombre ? "Hola, " + nombre : "";
     pintarEstado();
-
     var grupos = agrupado(sorteo), res = resultados[sorteo], jugado = 0, total = 0, html = "";
     grupos.forEach(function (g) {
       jugado += g.importe;
       var billete = res ? (res.tabla[g.numero] || 0) : 0, premio = billete * g.importe / 200;
       total += premio;
-      var meta = g.importe === 20 && g.idx.length === 1 ? "Décimo · 20 €" : euros(g.importe) + " jugados";
-      html += '<div class="ticket' + (premio ? " win" : "") + '">' +
-        '<div class="num">' + pad(g.numero) + "</div>" +
+      var meta = g.importe === 20 && g.ids.length === 1 ? "Décimo · 20 €" : euros(g.importe) + " jugados";
+      html += '<div class="ticket' + (premio ? " win" : "") + '"><div class="num">' + pad(g.numero) + "</div>" +
         '<button class="del" data-n="' + g.numero + '" aria-label="Borrar ' + pad(g.numero) + '">✕</button>' +
         '<div class="meta">' + meta + (g.notas.length ? " · <i>" + esc(g.notas.join(", ")) + "</i>" : "") + "</div>" +
         (premio ? '<div class="prize">🎉 ' + esc(desglose(sorteo, g.numero, billete, res.resumen).join(" + ")) +
-          "<br><b>Te tocan " + euros(premio) + "</b> · " + euros(billete / 10) + " por décimo</div>" : "") +
-        "</div>";
+          "<br><b>Te tocan " + euros(premio) + "</b> · " + euros(billete / 10) + " por décimo</div>" : "") + "</div>";
     });
-    $("lista").innerHTML = html || '<div class="empty"><div class="big">🎫</div>Aún no tienes números de ' +
-      SORTEOS[sorteo].nombre + '.<br>Pulsa <b>Añadir número</b> para guardar el primero.</div>';
+    $("lista").innerHTML = html || '<div class="empty"><div class="big">🎫</div>Aún no tienes números de ' + SORTEOS[sorteo].nombre +
+      '.<br>Pulsa <b>Añadir número</b> para guardar el primero.</div>';
     $("sNum").textContent = grupos.length;
     $("sJug").textContent = euros(jugado);
     $("sPre").textContent = res ? euros(total) : "—";
-
     var nota = "";
     if (res && res.prueba) nota = "Mostrando premios del sorteo de " + res.year + ", solo como prueba. <a id='quitarPrueba'>Quitar</a>";
     else if (!res && grupos.length && estados[sorteo] && estados[sorteo].status === 0)
@@ -328,63 +426,22 @@
     $("nota").innerHTML = nota;
     var a = $("probar"); if (a) a.onclick = function () { modoPrueba = true; cargarResultados(sorteo, true).then(pintar); };
     a = $("quitarPrueba"); if (a) a.onclick = function () { modoPrueba = false; delete resultados[sorteo]; pintar(); };
-
-    var cambios = JSON.stringify(decimos) !== original;
-    if (enTelegram) {
-      if (cambios) { tg.MainButton.setParams({ text: "💾 Guardar cambios", color: "#b3122e", text_color: "#ffffff" }).show(); }
-      else tg.MainButton.hide();
-    } else {
-      $("savebar").style.display = cambios ? "block" : "none";
-      $("fab").classList.toggle("up", cambios);
-      localStorage.setItem("decimos-prueba", JSON.stringify(decimos));
-    }
   }
 
-  // ---------- acciones
-  function confirmar(texto, cb) {
-    if (enTelegram && tg.showConfirm) tg.showConfirm(texto, cb); else cb(window.confirm(texto));
+  // ---------- hojas
+  var hojaAbierta = null;
+  function abrirHoja(id) {
+    hojaAbierta = $(id); $("sheetBg").hidden = false;
+    void hojaAbierta.offsetWidth; hojaAbierta.classList.add("open");  // forzar reflujo para que se vea la animación
   }
-  $("lista").addEventListener("click", function (ev) {
-    var b = ev.target.closest(".del"); if (!b) return;
-    var n = +b.dataset.n;
-    confirmar("¿Borrar el " + pad(n) + "?", function (ok) {
-      if (!ok) return;
-      decimos = decimos.filter(function (d) { return !(d.numero === n && d.sorteo === sorteo); });
-      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("warning");
-      pintar();
-    });
-  });
-  document.querySelectorAll("#tabs button").forEach(function (b) {
-    b.onclick = function () {
-      sorteo = b.dataset.s;
-      var tarea = estados[sorteo] ? Promise.resolve() : cargarEstado(sorteo);
-      tarea.then(function () { return resultados[sorteo] ? null : cargarResultados(sorteo, modoPrueba); }).catch(function () {}).then(pintar);
-      pintar();
-    };
-  });
+  function cerrarHoja() {
+    if (!hojaAbierta) return;
+    hojaAbierta.classList.remove("open"); var h = hojaAbierta; hojaAbierta = null;
+    setTimeout(function () { if (!hojaAbierta) $("sheetBg").hidden = true; }, 250);
+  }
+  $("sheetBg").onclick = cerrarHoja;
 
-  function guardar() {
-    var datos = JSON.stringify({ r: rev, d: decimos.map(function (d) { return [d.numero, d.importe, d.sorteo === "nino" ? "n" : "x", d.nota]; }) });
-    if (new TextEncoder().encode(datos).length > 4000) {
-      var msg = "Hay demasiados números para guardarlos de una vez desde la app. Borra alguno o añádelos desde el chat.";
-      return enTelegram ? tg.showAlert(msg) : alert(msg);
-    }
-    if (enTelegram) tg.sendData(datos);  // Telegram cierra la app y el bot recibe los datos
-    else { original = JSON.stringify(decimos); alert("Modo prueba (fuera de Telegram): guardado solo en este navegador."); pintar(); }
-  }
-  if (enTelegram) tg.MainButton.onClick(guardar);
-  $("saveBtn").onclick = guardar;
-
-  // ---------- formulario
-  function abrir() {
-    $("fNum").value = ""; $("fNota").value = ""; $("fPrecio").value = ""; $("fDon").value = ""; $("fImp").value = "";
-    $("fErr").textContent = ""; ponerTipo("decimo");
-    $("sheetBg").style.display = "block";
-    requestAnimationFrame(function () { $("sheet").classList.add("open"); });
-    setTimeout(function () { $("fNum").focus(); }, 250);
-    $("sheet").querySelector("h2").textContent = "Nuevo número · " + SORTEOS[sorteo].nombre;
-  }
-  function cerrar() { $("sheet").classList.remove("open"); setTimeout(function () { $("sheetBg").style.display = "none"; }, 250); }
+  // ---------- añadir
   function ponerTipo(t) {
     tipo = t;
     document.querySelectorAll("#fTipo button").forEach(function (b) { b.classList.toggle("on", b.dataset.t === t); });
@@ -405,29 +462,116 @@
   }
   ["fNum", "fPrecio", "fDon", "fImp"].forEach(function (id) { $(id).addEventListener("input", calcular); });
   document.querySelectorAll("#fTipo button").forEach(function (b) { b.onclick = function () { ponerTipo(b.dataset.t); }; });
-  $("fab").onclick = abrir;
-  $("sheetBg").onclick = cerrar;
+  $("fab").onclick = function () {
+    ["fNum", "fNota", "fPrecio", "fDon", "fImp"].forEach(function (id) { $(id).value = ""; });
+    $("fErr").textContent = ""; ponerTipo("decimo");
+    $("addTitulo").textContent = "Nuevo número · " + SORTEOS[sorteo].nombre;
+    abrirHoja("sheetAdd");
+    setTimeout(function () { $("fNum").focus(); }, 250);
+  };
   $("fAdd").onclick = function () {
     var num = $("fNum").value, imp = importeForm();
     if (!/^\d{1,5}$/.test(num)) { $("fErr").textContent = "El número tiene hasta 5 cifras."; return; }
     if (!(imp > 0 && imp <= 10000)) { $("fErr").textContent = "Revisa el importe."; return; }
-    if (decimos.length >= 200) { $("fErr").textContent = "Máximo 200 apuntes."; return; }
-    decimos.push({ numero: +num, importe: imp, sorteo: sorteo, nota: $("fNota").value.trim().slice(0, 80) });
-    if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
-    cerrar(); pintar();
+    $("fAdd").disabled = true;
+    api("POST", "/api/decimos", { numero: +num, importe: imp, sorteo: sorteo, nota: $("fNota").value.trim() })
+      .then(function (d) { decimos = d.decimos; cerrarHoja(); pintar(); toast("Guardado el " + pad(num)); })
+      .catch(function (e) { $("fErr").textContent = e.message; $("fAdd").disabled = false; });
   };
 
-  // ---------- arranque
-  if (tg) { tg.ready(); tg.expand(); if (tg.setHeaderColor) try { tg.setHeaderColor("#9c0f24"); } catch (e) {} }
-  if (!enTelegram) $("banner").innerHTML = '<div class="banner">Estás viendo la app fuera de Telegram: los cambios se guardan solo en este navegador. Ábrela desde el botón <b>📱 Abrir app</b> del bot.</div>';
-  cargarDatos();
-  pintar();
-  cargarEstado(sorteo).then(function () { return cargarResultados(sorteo, false); }).catch(function () {}).then(pintar);
-  setInterval(function () {  // durante el sorteo, refrescar cada minuto
+  // ---------- borrar
+  $("lista").addEventListener("click", function (ev) {
+    var b = ev.target.closest(".del"); if (!b) return;
+    var n = +b.dataset.n;
+    if (!confirm("¿Borrar el " + pad(n) + "?")) return;
+    var ids = decimos.filter(function (d) { return d.numero === n && d.sorteo === sorteo; }).map(function (d) { return d.id; });
+    ids.reduce(function (p, id) { return p.then(function () { return api("DELETE", "/api/decimos/" + id); }); }, Promise.resolve({}))
+      .then(function (d) { if (d.decimos) decimos = d.decimos; pintar(); })
+      .catch(function (e) { toast(e.message); });
+  });
+
+  // ---------- pestañas
+  document.querySelectorAll("#tabs button").forEach(function (b) {
+    b.onclick = function () {
+      sorteo = b.dataset.s;
+      (estados[sorteo] ? Promise.resolve() : cargarEstado(sorteo))
+        .then(function () { return resultados[sorteo] ? null : cargarResultados(sorteo, modoPrueba); })
+        .catch(function () {}).then(pintar);
+      pintar();
+    };
+  });
+
+  // ---------- menú
+  $("menuBtn").onclick = function () { pintarAviso(); $("mInstalar").hidden = !promptInstalar; abrirHoja("sheetMenu"); };
+  $("mNotif").onclick = function () {
+    cerrarHoja();
+    if (suscrito) api("POST", "/api/prueba").then(function (r) { toast(r.enviadas ? "Notificación de prueba enviada" : "No se pudo enviar la prueba"); }).catch(function (e) { toast(e.message); });
+    else activarNotificaciones();
+  };
+  $("mInvitar").onclick = function () {
+    cerrarHoja();
+    var inv = localStorage.getItem("invitacion") || "";
+    copiar("Apunta tus décimos y te aviso si tocan 🎄 " + location.origin + location.pathname + (inv ? "?inv=" + encodeURIComponent(inv) : ""), "Enlace de invitación copiado");
+  };
+  $("mDispositivo").onclick = function () {
+    cerrarHoja();
+    copiar(location.origin + location.pathname + "#t=" + token, "Enlace copiado. Ábrelo en tu otro dispositivo y no se lo pases a nadie.");
+  };
+  $("mSalir").onclick = function () {
+    cerrarHoja();
+    if (!confirm("Se borrarán tus números y tus avisos de este servidor. ¿Seguro?")) return;
+    var quitarSub = swReg ? swReg.pushManager.getSubscription().then(function (s) { return s && s.unsubscribe(); }) : Promise.resolve();
+    quitarSub.catch(function () {}).then(function () { return api("DELETE", "/api/cuenta"); }).then(function () { salir(false); }).catch(function (e) { toast(e.message); });
+  };
+  function salir(silencioso) {
+    localStorage.removeItem("token"); token = null; decimos = [];
+    if (!silencioso) toast("Cuenta borrada");
+    mostrarBienvenida();
+  }
+
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); promptInstalar = e; });
+  $("mInstalar").onclick = function () { cerrarHoja(); if (promptInstalar) { promptInstalar.prompt(); promptInstalar = null; } };
+
+  // ---------- bienvenida
+  function mostrarBienvenida() {
+    $("vApp").hidden = true; $("vBienvenida").hidden = false;
+    $("wCodigo").value = localStorage.getItem("invitacion") || "";
+  }
+  $("wEntrar").onclick = function () {
+    var n = $("wNombre").value.trim(), c = $("wCodigo").value.trim().toUpperCase();
+    if (!n) { $("wErr").textContent = "Escribe tu nombre."; return; }
+    if (!c) { $("wErr").textContent = "Necesitas el código de invitación."; return; }
+    $("wEntrar").disabled = true; $("wErr").textContent = "";
+    api("POST", "/api/registro", { nombre: n, invitacion: c }).then(function (d) {
+      token = d.token; nombre = d.nombre;
+      localStorage.setItem("token", token); localStorage.setItem("nombre", nombre); localStorage.setItem("invitacion", c);
+      iniciarApp();
+    }).catch(function (e) { $("wErr").textContent = e.message; }).then(function () { $("wEntrar").disabled = false; });
+  };
+
+  function iniciarApp() {
+    $("vBienvenida").hidden = true; $("vApp").hidden = false;
+    pintar(); pintarAviso();
+    api("GET", "/api/yo").then(function (d) {
+      decimos = d.decimos; nombre = d.nombre; localStorage.setItem("nombre", nombre); pintar();
+    }).catch(function (e) { if (token) toast(e.message); });
+    revisarSuscripcion().then(pintarAviso);
+    cargarEstado(sorteo).then(function () { return cargarResultados(sorteo, false); }).catch(function () {}).then(pintar);
+  }
+
+  setInterval(function () {
+    if ($("vApp").hidden) return;
     var e = estados[sorteo];
     if (e && e.status >= 1 && e.status < 4) cargarEstado(sorteo).then(function () { return cargarResultados(sorteo, false); }).catch(function () {}).then(pintar);
     else pintarEstado();
   }, 60000);
+
+  // ---------- arranque
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").then(function (r) { swReg = r; return navigator.serviceWorker.ready; })
+      .then(function (r) { swReg = r; if (token) revisarSuscripcion().then(pintarAviso); }).catch(function () {});
+  }
+  if (token) iniciarApp(); else mostrarBienvenida();
 })();
 </script>
 </body>

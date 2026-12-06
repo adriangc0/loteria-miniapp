@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mis décimos</title>
+<script>
+  // Leer los números que manda el bot ANTES de que Telegram toque el fragmento de la URL.
+  (function () {
+    var m = (location.hash || "").match(/(?:^|[#&?])d=([A-Za-z0-9_-]+)/);
+    window.__DATOS_BOT__ = m ? m[1] : null;
+  })();
+</script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-secondary-bg-color, #f2efe9);
+    --card: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color, #ffffff));
+    --text: var(--tg-theme-text-color, #1d1b19);
+    --hint: var(--tg-theme-hint-color, #8a847c);
+    --accent: var(--tg-theme-button-color, #b3122e);
+    --accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --red: #b3122e;
+    --gold: #c99a2e;
+    --win: #1f8a4c;
+    --line: color-mix(in srgb, var(--hint) 22%, transparent);
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif; }
+  body { padding: 0 0 calc(110px + env(safe-area-inset-bottom)); min-height: 100vh; }
+  button { font: inherit; color: inherit; }
+
+  header { position: relative; overflow: hidden; color: #fff; padding: 22px 20px 64px;
+    background: radial-gradient(120% 140% at 100% 0%, #d8343f 0%, #9c0f24 55%, #6d0a19 100%); }
+  header::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .18;
+    background-image: radial-gradient(#fff 1px, transparent 1.4px); background-size: 22px 22px; }
+  header h1 { margin: 0; font: 700 26px/1.1 Georgia, "Iowan Old Style", serif; letter-spacing: .2px; }
+  header .sub { margin-top: 6px; font-size: 14px; opacity: .9; display: flex; align-items: center; gap: 8px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px;
+    background: rgba(255,255,255,.16); font-size: 13px; font-weight: 600; }
+  .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: #ffd66b; }
+  .pill.live .dot { background: #5dff9a; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+
+  .wrap { padding: 0 14px; margin-top: -46px; position: relative; z-index: 1; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px;
+    background: var(--card); box-shadow: 0 6px 20px rgba(0,0,0,.08); }
+  .tabs button { border: 0; background: none; padding: 9px 0; border-radius: 10px; font-weight: 600; color: var(--hint); }
+  .tabs button.on { background: var(--red); color: #fff; }
+  .tabs small { font-weight: 500; opacity: .8; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 12px 0 6px; background: var(--card);
+    border-radius: var(--radius); padding: 12px 4px; text-align: center; }
+  .stats div + div { border-left: 1px solid var(--line); }
+  .stats b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .stats span { font-size: 12px; color: var(--hint); }
+  .stats .win b { color: var(--win); }
+
+  .note { font-size: 13px; color: var(--hint); margin: 10px 4px; }
+  .note a { color: var(--accent); cursor: pointer; text-decoration: none; font-weight: 600; }
+
+  .ticket { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px;
+    background: var(--card); border-radius: var(--radius); padding: 14px 16px 14px 22px; margin: 10px 0;
+    box-shadow: 0 1px 0 var(--line); animation: in .25s ease-out; }
+  @keyframes in { from { opacity: 0; transform: translateY(6px); } }
+  .ticket::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 5px;
+    border-radius: 0 4px 4px 0; background: linear-gradient(var(--gold), #e8c66a); }
+  .ticket.win::before { background: var(--win); }
+  .num { font: 700 30px/1 Georgia, "Iowan Old Style", serif; letter-spacing: 3px; font-variant-numeric: tabular-nums; }
+  .meta { grid-column: 1; font-size: 13px; color: var(--hint); }
+  .meta i { color: var(--text); opacity: .75; }
+  .del { grid-row: 1 / span 2; grid-column: 2; border: 0; background: none; width: 36px; height: 36px; border-radius: 50%;
+    color: var(--hint); font-size: 18px; cursor: pointer; }
+  .del:active { background: var(--line); }
+  .prize { grid-column: 1 / -1; margin-top: 6px; padding: 8px 10px; border-radius: 10px; font-size: 13px;
+    background: color-mix(in srgb, var(--win) 12%, transparent); color: var(--win); }
+  .prize b { font-size: 15px; }
+
+  .empty { text-align: center; padding: 40px 20px; color: var(--hint); }
+  .empty .big { font-size: 44px; }
+
+  .fab { position: fixed; right: 18px; bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 5;
+    border: 0; border-radius: 99px; padding: 14px 20px; background: var(--red); color: #fff; font-weight: 700;
+    box-shadow: 0 8px 24px rgba(179,18,46,.35); cursor: pointer; }
+  .fab.up { bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .savebar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+    background: var(--card); box-shadow: 0 -4px 20px rgba(0,0,0,.08); display: none; }
+  .savebar button { width: 100%; border: 0; border-radius: 12px; padding: 14px; background: var(--accent);
+    color: var(--accent-text); font-weight: 700; cursor: pointer; }
+
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 10; display: none; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; background: var(--card); border-radius: 20px 20px 0 0;
+    padding: 10px 18px calc(18px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .25s ease; }
+  .sheet.open { transform: none; }
+  .sheet .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 12px; }
+  .sheet h2 { margin: 0 0 14px; font: 700 20px Georgia, serif; }
+  label { display: block; font-size: 13px; color: var(--hint); margin: 12px 0 6px; }
+  input { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--bg);
+    color: var(--text); font: inherit; outline: none; }
+  input:focus { border-color: var(--red); }
+  input.numero { font: 700 32px Georgia, serif; letter-spacing: 8px; text-align: center; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .seg button { border: 1px solid var(--line); background: none; border-radius: 12px; padding: 10px 4px; font-size: 13px; cursor: pointer; }
+  .seg button.on { border-color: var(--red); background: color-mix(in srgb, var(--red) 10%, transparent); color: var(--red); font-weight: 700; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .juega { margin-top: 10px; font-size: 14px; }
+  .juega b { color: var(--red); }
+  .add { width: 100%; margin-top: 18px; border: 0; border-radius: 12px; padding: 14px; background: var(--red);
+    color: #fff; font-weight: 700; cursor: pointer; }
+  .add:disabled { opacity: .4; }
+  .err { color: var(--red); font-size: 13px; min-height: 18px; margin-top: 6px; }
+  .banner { margin: 10px 0; padding: 10px 12px; border-radius: 12px; font-size: 13px;
+    background: color-mix(in srgb, var(--gold) 18%, transparent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎄 Mis décimos</h1>
+  <div class="sub"><span class="pill" id="estado"><span class="dot"></span><span id="estadoTxt">Cargando…</span></span></div>
+</header>
+
+<div class="wrap">
+  <div class="tabs" id="tabs">
+    <button data-s="navidad" class="on">Navidad <small id="cNav"></small></button>
+    <button data-s="nino">El Niño <small id="cNino"></small></button>
+  </div>
+  <div id="banner"></div>
+  <div class="stats">
+    <div><b id="sNum">0</b><span>números</span></div>
+    <div><b id="sJug">0 €</b><span>jugado</span></div>
+    <div class="win"><b id="sPre">—</b><span>premios</span></div>
+  </div>
+  <div class="note" id="nota"></div>
+  <div id="lista"></div>
+</div>
+
+<button class="fab" id="fab">＋ Añadir número</button>
+<div class="savebar" id="savebar"><button id="saveBtn">Guardar cambios</button></div>
+
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Añadir número">
+  <div class="grab"></div>
+  <h2>Nuevo número</h2>
+  <input class="numero" id="fNum" inputmode="numeric" maxlength="5" placeholder="00000" autocomplete="off">
+  <label>¿Qué es?</label>
+  <div class="seg" id="fTipo">
+    <button data-t="decimo" class="on">🎫 Décimo<br><small>20 €</small></button>
+    <button data-t="part">🤝 Participación</button>
+    <button data-t="otro">✏️ Otro importe</button>
+  </div>
+  <div id="fPart" hidden>
+    <div class="row2">
+      <div><label>Precio pagado (€)</label><input id="fPrecio" inputmode="decimal" placeholder="5"></div>
+      <div><label>Donativo (€)</label><input id="fDon" inputmode="decimal" placeholder="1"></div>
+    </div>
+  </div>
+  <div id="fOtro" hidden><label>Euros jugados (p. ej. 40 si son dos décimos)</label><input id="fImp" inputmode="decimal" placeholder="40"></div>
+  <div class="juega" id="fJuega"></div>
+  <label>Nota (opcional)</label>
+  <input id="fNota" maxlength="80" placeholder="De quién es, la peña…">
+  <div class="err" id="fErr"></div>
+  <button class="add" id="fAdd">Añadir</button>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var API = "https://api-loteria.pabloclementeperez.com/output/";
+  var SORTEOS = {
+    navidad: { nombre: "Navidad", listado: "LoteriaNavidad.json", resumen: "LoteriaNavidadResumen.json", estado: "LoteriaNavidadCurrentStatus.json" },
+    nino: { nombre: "El Niño", listado: "LoteriaElNino.json", resumen: "LoteriaElNinoResumen.json", estado: "LoteriaElNinoCurrentStatus.json" }
+  };
+  var tg = window.Telegram && window.Telegram.WebApp;
+  var enTelegram = !!(tg && tg.initData);
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---------- estado
+  var rev = 0, decimos = [], original = "", sorteo = porFecha(), tipo = "decimo";
+  var resultados = {}, estados = {}, modoPrueba = false;
+
+  function porFecha() {
+    var d = new Date(), m = d.getMonth() + 1, dia = d.getDate();
+    return (m === 12 && dia > 22) || (m === 1 && dia <= 6) ? "nino" : "navidad";
+  }
+  function b64decode(s) {
+    s = s.replace(/-/g, "+").replace(/_/g, "/");
+    while (s.length % 4) s += "=";
+    var bin = atob(s), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  function cargarDatos() {
+    var crudo = window.__DATOS_BOT__;
+    try {
+      if (crudo) {
+        var d = JSON.parse(b64decode(crudo));
+        rev = d.r || 0;
+        decimos = (d.d || []).map(function (x) { return { numero: +x[0], importe: +x[1], sorteo: x[2] === "n" ? "nino" : "navidad", nota: x[3] || "" }; });
+      } else if (!enTelegram) {
+        decimos = JSON.parse(localStorage.getItem("decimos-prueba") || "[]");
+      }
+    } catch (e) { decimos = []; }
+    original = JSON.stringify(decimos);
+  }
+
+  // ---------- formato
+  function euros(x) {
+    var r = Math.round(Math.abs(x) * 100) / 100, partes = r.toFixed(r % 1 ? 2 : 0).split(".");
+    var entero = partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return (x < 0 ? "-" : "") + entero + (partes[1] ? "," + partes[1] : "") + " €";
+  }
+  function pad(n) { return String(n).padStart(5, "0"); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function leerEuros(v) { var n = parseFloat(String(v || "").replace(",", ".").replace("€", "")); return isFinite(n) ? Math.round(n * 100) / 100 : NaN; }
+
+  // ---------- premios (mismo cálculo que el bot)
+  function desglose(s, numero, billete, res) {
+    if (s === "nino") {
+      if (res.Primer_premio === numero) return ["🥇 Primer premio"];
+      if (res.Segundo_Premio === numero) return ["🥈 Segundo premio"];
+      if (res.Tercer_Premio === numero) return ["🥉 Tercer premio"];
+      return [billete === 200 ? "Reintegro" : "Premio"];
+    }
+    var partes = [], resto = billete / 10, p1 = res.numero1, p2 = res.numero2, p3 = res.numero3;
+    var mayores = [["numero1", "🥇 EL GORDO", 400000], ["numero2", "🥈 Segundo premio", 125000], ["numero3", "🥉 Tercer premio", 50000],
+      ["numero4", "Cuarto premio", 20000], ["numero5", "Cuarto premio", 20000]];
+    for (var i = 6; i <= 13; i++) mayores.push(["numero" + i, "Quinto premio", 6000]);
+    for (i = 0; i < mayores.length; i++) if (res[mayores[i][0]] === numero) { partes.push(mayores[i][1]); resto -= mayores[i][2]; break; }
+    if (numero === p1) return partes;
+    function quitar(imp, txt) { if (resto + 1e-9 >= imp) { resto -= imp; partes.push(txt); } }
+    [[p1, 2000, "Gordo"], [p2, 1250, "2º"], [p3, 960, "3º"]].forEach(function (a) {
+      if (typeof a[0] === "number" && (numero === (a[0] + 99999) % 100000 || numero === (a[0] + 1) % 100000)) quitar(a[1], "Aproximación al " + a[2]);
+    });
+    [[p1, "Gordo"], [p2, "2º"], [p3, "3º"], [res.numero4, "4º"], [res.numero5, "4º"]].forEach(function (a) {
+      if (typeof a[0] === "number" && Math.floor(numero / 100) === Math.floor(a[0] / 100) && numero !== a[0]) quitar(100, "Centena del " + a[1]);
+    });
+    [[p2, "2º"], [p3, "3º"]].forEach(function (a) { if (typeof a[0] === "number" && numero % 100 === a[0] % 100) quitar(100, "Terminación del " + a[1]); });
+    if (typeof p1 === "number") {
+      if (numero % 100 === p1 % 100) quitar(100, "Terminación del Gordo");
+      if (numero % 10 === p1 % 10) quitar(20, "Reintegro");
+    }
+    if (resto >= 100 - 1e-9) { partes.push("Pedrea"); resto -= 100; }
+    if (resto > 1e-6) partes.push("Otros premios");
+    return partes.length ? partes : ["Premio"];
+  }
+
+  // ---------- datos de la lotería
+  function getJSON(f) { return fetch(API + f, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  function cargarEstado(s) {
+    return getJSON(SORTEOS[s].estado).then(function (e) { estados[s] = e; return e; });
+  }
+  function cargarResultados(s, permitirAnterior) {
+    var e = estados[s];
+    if (!e || (e.status < 1 && !permitirAnterior)) return Promise.resolve(null);
+    return Promise.all([getJSON(SORTEOS[s].listado), getJSON(SORTEOS[s].resumen)]).then(function (r) {
+      var year = r[0].year ? +r[0].year : e.year - 1;
+      if (year !== e.year && !permitirAnterior) return null;
+      var tabla = {};
+      Object.keys(r[0]).forEach(function (k) { if (/^\d+$/.test(k)) tabla[+k] = +r[0][k]; });
+      resultados[s] = { tabla: tabla, resumen: r[1], year: year, prueba: year !== e.year };
+      return resultados[s];
+    });
+  }
+
+  function cuentaAtras(iso) {
+    var ms = new Date(iso) - new Date();
+    if (!(ms > 0)) return "";
+    var d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4);
+    return d ? "faltan " + d + " día" + (d !== 1 ? "s" : "") + " y " + h + " h" : "faltan " + h + " h " + m + " min";
+  }
+  function pintarEstado() {
+    var e = estados[sorteo], pill = $("estado");
+    pill.classList.remove("live");
+    if (!e) { $("estadoTxt").textContent = "Sin conexión con los resultados"; return; }
+    var txt;
+    if (e.status === 0) {
+      var f = new Date(e.drawDate);
+      txt = "Sorteo " + f.getDate() + "/" + (f.getMonth() + 1) + " · " + cuentaAtras(e.drawDate);
+    } else if (e.status === 1) { txt = "🔴 Sorteo en directo"; pill.classList.add("live"); }
+    else if (e.status < 4) txt = "Sorteo terminado · resultados provisionales";
+    else txt = "Lista oficial publicada";
+    $("estadoTxt").textContent = txt;
+  }
+
+  // ---------- pintar
+  function agrupado(s) {
+    var g = {};
+    decimos.forEach(function (d, i) {
+      if (d.sorteo !== s) return;
+      var x = g[d.numero] || (g[d.numero] = { numero: d.numero, importe: 0, notas: [], idx: [] });
+      x.importe += d.importe; x.idx.push(i);
+      if (d.nota) x.notas.push(d.nota);
+    });
+    return Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return a.numero - b.numero; });
+  }
+  function pintar() {
+    document.querySelectorAll("#tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.s === sorteo); });
+    $("cNav").textContent = agrupado("navidad").length || "";
+    $("cNino").textContent = agrupado("nino").length || "";
+    pintarEstado();
+
+    var grupos = agrupado(sorteo), res = resultados[sorteo], jugado = 0, total = 0, html = "";
+    grupos.forEach(function (g) {
+      jugado += g.importe;
+      var billete = res ? (res.tabla[g.numero] || 0) : 0, premio = billete * g.importe / 200;
+      total += premio;
+      var meta = g.importe === 20 && g.idx.length === 1 ? "Décimo · 20 €" : euros(g.importe) + " jugados";
+      html += '<div class="ticket' + (premio ? " win" : "") + '">' +
+        '<div class="num">' + pad(g.numero) + "</div>" +
+        '<button class="del" data-n="' + g.numero + '" aria-label="Borrar ' + pad(g.numero) + '">✕</button>' +
+        '<div class="meta">' + meta + (g.notas.length ? " · <i>" + esc(g.notas.join(", ")) + "</i>" : "") + "</div>" +
+        (premio ? '<div class="prize">🎉 ' + esc(desglose(sorteo, g.numero, billete, res.resumen).join(" + ")) +
+          "<br><b>Te tocan " + euros(premio) + "</b> · " + euros(billete / 10) + " por décimo</div>" : "") +
+        "</div>";
+    });
+    $("lista").innerHTML = html || '<div class="empty"><div class="big">🎫</div>Aún no tienes números de ' +
+      SORTEOS[sorteo].nombre + '.<br>Pulsa <b>Añadir número</b> para guardar el primero.</div>';
+    $("sNum").textContent = grupos.length;
+    $("sJug").textContent = euros(jugado);
+    $("sPre").textContent = res ? euros(total) : "—";
+
+    var nota = "";
+    if (res && res.prueba) nota = "Mostrando premios del sorteo de " + res.year + ", solo como prueba. <a id='quitarPrueba'>Quitar</a>";
+    else if (!res && grupos.length && estados[sorteo] && estados[sorteo].status === 0)
+      nota = "Cuando empiece el sorteo verás aquí los premios. <a id='probar'>Probar con el sorteo anterior</a>";
+    $("nota").innerHTML = nota;
+    var a = $("probar"); if (a) a.onclick = function () { modoPrueba = true; cargarResultados(sorteo, true).then(pintar); };
+    a = $("quitarPrueba"); if (a) a.onclick = function () { modoPrueba = false; delete resultados[sorteo]; pintar(); };
+
+    var cambios = JSON.stringify(decimos) !== original;
+    if (enTelegram) {
+      if (cambios) { tg.MainButton.setParams({ text: "💾 Guardar cambios", color: "#b3122e", text_color: "#ffffff" }).show(); }
+      else tg.MainButton.hide();
+    } else {
+      $("savebar").style.display = cambios ? "block" : "none";
+      $("fab").classList.toggle("up", cambios);
+      localStorage.setItem("decimos-prueba", JSON.stringify(decimos));
+    }
+  }
+
+  // ---------- acciones
+  function confirmar(texto, cb) {
+    if (enTelegram && tg.showConfirm) tg.showConfirm(texto, cb); else cb(window.confirm(texto));
+  }
+  $("lista").addEventListener("click", function (ev) {
+    var b = ev.target.closest(".del"); if (!b) return;
+    var n = +b.dataset.n;
+    confirmar("¿Borrar el " + pad(n) + "?", function (ok) {
+      if (!ok) return;
+      decimos = decimos.filter(function (d) { return !(d.numero === n && d.sorteo === sorteo); });
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("warning");
+      pintar();
+    });
+  });
+  document.querySelectorAll("#tabs button").forEach(function (b) {
+    b.onclick = function () {
+      sorteo = b.dataset.s;
+      var tarea = estados[sorteo] ? Promise.resolve() : cargarEstado(sorteo);
+      tarea.then(function () { return resultados[sorteo] ? null : cargarResultados(sorteo, modoPrueba); }).catch(function () {}).then(pintar);
+      pintar();
+    };
+  });
+
+  function guardar() {
+    var datos = JSON.stringify({ r: rev, d: decimos.map(function (d) { return [d.numero, d.importe, d.sorteo === "nino" ? "n" : "x", d.nota]; }) });
+    if (new TextEncoder().encode(datos).length > 4000) {
+      var msg = "Hay demasiados números para guardarlos de una vez desde la app. Borra alguno o añádelos desde el chat.";
+      return enTelegram ? tg.showAlert(msg) : alert(msg);
+    }
+    if (enTelegram) tg.sendData(datos);  // Telegram cierra la app y el bot recibe los datos
+    else { original = JSON.stringify(decimos); alert("Modo prueba (fuera de Telegram): guardado solo en este navegador."); pintar(); }
+  }
+  if (enTelegram) tg.MainButton.onClick(guardar);
+  $("saveBtn").onclick = guardar;
+
+  // ---------- formulario
+  function abrir() {
+    $("fNum").value = ""; $("fNota").value = ""; $("fPrecio").value = ""; $("fDon").value = ""; $("fImp").value = "";
+    $("fErr").textContent = ""; ponerTipo("decimo");
+    $("sheetBg").style.display = "block";
+    void $("sheet").offsetWidth; $("sheet").classList.add("open");
+    setTimeout(function () { $("fNum").focus(); }, 250);
+    $("sheet").querySelector("h2").textContent = "Nuevo número · " + SORTEOS[sorteo].nombre;
+  }
+  function cerrar() { $("sheet").classList.remove("open"); setTimeout(function () { $("sheetBg").style.display = "none"; }, 250); }
+  function ponerTipo(t) {
+    tipo = t;
+    document.querySelectorAll("#fTipo button").forEach(function (b) { b.classList.toggle("on", b.dataset.t === t); });
+    $("fPart").hidden = t !== "part"; $("fOtro").hidden = t !== "otro";
+    calcular();
+  }
+  function importeForm() {
+    if (tipo === "decimo") return 20;
+    if (tipo === "otro") return leerEuros($("fImp").value);
+    var p = leerEuros($("fPrecio").value), d = $("fDon").value.trim() ? leerEuros($("fDon").value) : 0;
+    return Math.round((p - d) * 100) / 100;
+  }
+  function calcular() {
+    var imp = importeForm(), num = $("fNum").value.replace(/\D/g, "");
+    $("fNum").value = num;
+    $("fJuega").innerHTML = imp > 0 ? "Juegas <b>" + euros(imp) + "</b>" + (tipo === "part" ? " (lo pagado menos el donativo)" : "") : "";
+    $("fAdd").disabled = !(num.length >= 1 && imp > 0 && imp <= 10000);
+  }
+  ["fNum", "fPrecio", "fDon", "fImp"].forEach(function (id) { $(id).addEventListener("input", calcular); });
+  document.querySelectorAll("#fTipo button").forEach(function (b) { b.onclick = function () { ponerTipo(b.dataset.t); }; });
+  $("fab").onclick = abrir;
+  $("sheetBg").onclick = cerrar;
+  $("fAdd").onclick = function () {
+    var num = $("fNum").value, imp = importeForm();
+    if (!/^\d{1,5}$/.test(num)) { $("fErr").textContent = "El número tiene hasta 5 cifras."; return; }
+    if (!(imp > 0 && imp <= 10000)) { $("fErr").textContent = "Revisa el importe."; return; }
+    if (decimos.length >= 200) { $("fErr").textContent = "Máximo 200 apuntes."; return; }
+    decimos.push({ numero: +num, importe: imp, sorteo: sorteo, nota: $("fNota").value.trim().slice(0, 80) });
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+    cerrar(); pintar();
+  };
+
+  // ---------- arranque
+  if (tg) { tg.ready(); tg.expand(); if (tg.setHeaderColor) try { tg.setHeaderColor("#9c0f24"); } catch (e) {} }
+  if (!enTelegram) $("banner").innerHTML = '<div class="banner">Estás viendo la app fuera de Telegram: los cambios se guardan solo en este navegador. Ábrela desde el botón <b>📱 Abrir app</b> del bot.</div>';
+  cargarDatos();
+  pintar();
+  cargarEstado(sorteo).then(function () { return cargarResultados(sorteo, false); }).catch(function () {}).then(pintar);
+  setInterval(function () {  // durante el sorteo, refrescar cada minuto
+    var e = estados[sorteo];
+    if (e && e.status >= 1 && e.status < 4) cargarEstado(sorteo).then(function () { return cargarResultados(sorteo, false); }).catch(function () {}).then(pintar);
+    else pintarEstado();
+  }, 60000);
+})();
+</script>
+</body>
+</html>
