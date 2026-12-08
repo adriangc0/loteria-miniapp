@@ -1,5 +1,5 @@
 // Service worker: permite instalar la app, abrirla sin conexión y recibir notificaciones.
-const CACHE = "mis-decimos-v4";
+const CACHE = "mis-decimos-v5";
 const ARCHIVOS = ["./", "index.html", "config.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/badge.png"];
 
 self.addEventListener("install", (e) => {

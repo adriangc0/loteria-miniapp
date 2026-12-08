@@ -14,6 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Mis décimos">
 <script src="config.js"></script>
+<script>try { var t = localStorage.getItem("tema"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <style>
   /* Pautas de interfaz de Apple (iOS): colores de sistema, listas agrupadas, título grande, hojas. */
   :root {
@@ -21,19 +22,24 @@
     --bg: #f2f2f7; --cell: #ffffff; --label: #000000; --label2: rgba(60,60,67,.6); --label3: rgba(60,60,67,.3);
     --sep: rgba(60,60,67,.29); --fill: rgba(118,118,128,.12); --seg-on: #ffffff;
     --tint: #d70015; --green: #248a3d; --blue: #007aff; --indigo: #5856d6; --orange: #ff9500;
-    --bar: rgba(249,249,249,.82);
+    --bar: rgba(249,249,249,.82); --sheet: #f2f2f7; --sheet-cell: #ffffff; --fill-red: #d70015;
     --sf: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
     --sfr: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif;
   }
+  /* modo oscuro: el del sistema, salvo que se elija otro en Ajustes */
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #000000; --cell: #1c1c1e; --label: #ffffff; --label2: rgba(235,235,245,.6); --label3: rgba(235,235,245,.3);
-      --sep: rgba(84,84,88,.65); --fill: rgba(118,118,128,.24); --seg-on: #636366;
+    :root:not([data-theme=light]) { --bg: #000000; --cell: #1c1c1e; --label: #ffffff; --label2: rgba(235,235,245,.6); --label3: rgba(235,235,245,.3);
+      --sep: rgba(84,84,88,.65); --fill: rgba(118,118,128,.24); --seg-on: #636366; --sheet: #1c1c1e; --sheet-cell: #2c2c2e;
       --tint: #ff6961; --green: #30d158; --blue: #0a84ff; --indigo: #5e5ce6; --orange: #ff9f0a; --bar: rgba(22,22,24,.8); }
   }
+  :root[data-theme=dark] { color-scheme: dark; --bg: #000000; --cell: #1c1c1e; --label: #ffffff; --label2: rgba(235,235,245,.6); --label3: rgba(235,235,245,.3);
+      --sep: rgba(84,84,88,.65); --fill: rgba(118,118,128,.24); --seg-on: #636366; --sheet: #1c1c1e; --sheet-cell: #2c2c2e;
+      --tint: #ff6961; --green: #30d158; --blue: #0a84ff; --indigo: #5e5ce6; --orange: #ff9f0a; --bar: rgba(22,22,24,.8); }
+  :root[data-theme=light] { color-scheme: light; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--label); font: 17px/1.3 var(--sf); letter-spacing: -.41px;
     -webkit-font-smoothing: antialiased; }
-  body { padding-bottom: calc(80px + env(safe-area-inset-bottom)); min-height: 100vh; }
+  body { padding-bottom: calc(40px + env(safe-area-inset-bottom)); min-height: 100vh; }
   button { font: inherit; color: inherit; letter-spacing: inherit; cursor: pointer; }
   :focus-visible { outline: 3px solid color-mix(in srgb, var(--blue) 60%, transparent); outline-offset: 2px; border-radius: 6px; }
   [hidden] { display: none !important; }
@@ -48,8 +54,12 @@
   .nav .bar { height: 44px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
   .nav .small { font-weight: 600; opacity: 0; transition: opacity .2s; }
   .nav.scrolled .small { opacity: 1; }
-  .navBtn { justify-self: end; border: 0; background: none; color: var(--tint); font-size: 26px; width: 44px; height: 44px;
-    display: grid; place-items: center; margin-right: -10px; }
+  .navL { display: flex; align-items: center; gap: 2px; margin-left: -10px; }
+  .iconBtn { border: 0; background: none; color: var(--tint); font-size: 24px; width: 44px; height: 44px; display: grid; place-items: center; }
+  .addBtn { border: 0; border-radius: 999px; background: var(--fill-red); color: #fff; height: 32px; padding: 0 14px 0 9px;
+    display: inline-flex; align-items: center; gap: 4px; font-size: 15px; font-weight: 600; letter-spacing: -.24px; }
+  .addBtn svg.i { font-size: 18px; stroke-width: 2.6; }
+  .addBtn:active, .iconBtn:active { opacity: .6; }
   .large { margin: 2px 0 0; font: 700 34px/41px var(--sf); letter-spacing: .37px; }
   .hola { color: var(--label2); font-size: 15px; letter-spacing: -.24px; margin-top: 2px; }
   .sub { margin-top: 2px; font-size: 15px; letter-spacing: -.24px; color: var(--label2); display: flex; align-items: center; gap: 6px; }
@@ -103,18 +113,12 @@
   .prize span { display: block; color: var(--label2); }
   .empty { padding: 28px 24px; text-align: center; color: var(--label2); font-size: 15px; letter-spacing: -.24px; }
 
-  /* barra inferior, como en Recordatorios */
-  .toolbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--bar); border-top: .5px solid var(--sep);
-    -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); padding-bottom: env(safe-area-inset-bottom); }
-  .fab { display: flex; align-items: center; gap: 8px; border: 0; background: none; color: var(--tint); font-weight: 600; height: 50px; padding: 0; }
-  .fab svg.i { font-size: 24px; }
-
   /* hojas */
   .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.3); z-index: 10; }
   .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; background: var(--bg); border-radius: 12px 12px 0 0;
     padding: 0 16px calc(24px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .35s cubic-bezier(.32,.72,0,1);
     max-width: 600px; margin: 0 auto; max-height: 94vh; overflow: auto; }
-  @media (prefers-color-scheme: dark) { .sheet { background: #1c1c1e; } .sheet .group { background: #2c2c2e; } .sheet .seg button.on { background: #636366; } }
+  .sheet { background: var(--sheet); } .sheet .group { background: var(--sheet-cell); }
   .sheet.open { transform: none; }
   .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--label3); margin: 5px auto 0; }
   .sheet-h { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 50px; margin-bottom: 8px; }
@@ -132,7 +136,7 @@
   .err { color: var(--tint); }
   .err:empty { display: none; }
   .juega b { color: var(--label); font-weight: 600; }
-  .menu .row { width: 100%; border: 0; background: none; text-align: left; --inset: 57px; }
+  .menu .row { width: 100%; color: var(--label); border: 0; background: none; text-align: left; --inset: 57px; }
   .menu .row small { display: block; color: var(--label2); font-size: 13px; letter-spacing: -.08px; margin-top: 1px; }
   .menu .peligro { color: var(--tint); justify-content: center; }
 
@@ -144,7 +148,7 @@
   .welcome p { text-align: center; color: var(--label2); margin: 0 auto; max-width: 22em; }
   .welcome .group { margin-top: 32px; }
   .welcome .row label { width: 92px; }
-  .big { width: 100%; margin-top: auto; border: 0; border-radius: 14px; height: 50px; background: var(--tint); color: #fff; font-weight: 600; }
+  .big { width: 100%; margin-top: auto; border: 0; border-radius: 14px; height: 50px; background: var(--fill-red); color: #fff; font-weight: 600; }
   .big:disabled { opacity: .4; }
   /* pasos numerados (bienvenida y prueba de avisos) */
   .paso { --inset: 56px; align-items: flex-start; }
@@ -168,9 +172,35 @@
   .welcome .sec .group { margin-top: 0; }
   .welcome .aviso b { font-size: 17px; }
   .textlink { border: 0; background: none; color: var(--tint); font-size: 15px; padding: 12px 0; align-self: center; }
-  .toast { position: fixed; left: 50%; bottom: calc(70px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20;
+  .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20;
     background: rgba(40,40,42,.88); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: #fff; padding: 10px 18px;
     border-radius: 999px; font-size: 15px; letter-spacing: -.24px; max-width: 90vw; text-align: center; }
+
+  /* menú lateral */
+  .drawer-bg { position: fixed; inset: 0; z-index: 12; background: rgba(0,0,0,.4); opacity: 0; pointer-events: none; transition: opacity .3s; }
+  .drawer-bg.open { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; bottom: 0; left: 0; z-index: 13; width: min(86vw, 340px); background: var(--sheet);
+    overflow-y: auto; overscroll-behavior: contain; padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 24px);
+    box-shadow: 0 0 40px rgba(0,0,0,.2); transform: translateX(-104%); visibility: hidden;
+    transition: transform .35s cubic-bezier(.32,.72,0,1), visibility 0s .35s; }
+  .drawer.open { transform: none; visibility: visible; transition: transform .35s cubic-bezier(.32,.72,0,1); }
+  .drawer.drag, .drawer-bg.drag { transition: none; visibility: visible; }
+  .drawer .group { background: var(--sheet-cell); }
+  .drawer:focus { outline: none; }
+  .perfil { display: flex; align-items: center; gap: 12px; padding: 4px 4px 6px; }
+  .avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--fill-red); color: #fff; display: grid; place-items: center;
+    font: 600 22px/1 var(--sfr); flex: none; text-transform: uppercase; }
+  .perfil b { display: block; font-size: 20px; font-weight: 700; letter-spacing: .38px; }
+  .perfil small { color: var(--label2); font-size: 13px; letter-spacing: -.08px; }
+  .perfil .x { margin-left: auto; align-self: flex-start; color: var(--label2); font-size: 15px; width: 30px; height: 30px; border-radius: 50%;
+    background: var(--fill); border: 0; display: grid; place-items: center; }
+  .dh { margin: 24px 16px 7px; font-size: 13px; letter-spacing: -.08px; color: var(--label2); text-transform: uppercase; }
+  .drawer .seg { margin: 0; }
+  .drawer .seg button.on { background: var(--seg-on); }
+  .ajuste { display: block; padding: 11px 16px 12px; }
+  .ajuste .k { display: block; margin-bottom: 8px; }
+  .version { margin: 22px 16px 0; font-size: 13px; color: var(--label3); text-align: center; }
+  @media (prefers-reduced-motion: reduce) { .drawer, .drawer-bg { transition: none !important; } }
 </style>
 </head>
 <body>
@@ -204,8 +234,11 @@
 <div id="vApp" hidden>
 <nav class="nav" id="nav">
   <div class="wrapmax bar">
-    <span></span><span class="small">Mis décimos</span>
-    <button class="navBtn" id="menuBtn" aria-label="Opciones"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="7.5" cy="12" r=".6" fill="currentColor"/><circle cx="12" cy="12" r=".6" fill="currentColor"/><circle cx="16.5" cy="12" r=".6" fill="currentColor"/></svg></button>
+    <div class="navL">
+      <button class="iconBtn" id="menuBtn" aria-label="Menú" aria-controls="drawer" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <button class="addBtn" id="fab"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Añadir</button>
+    </div>
+    <span class="small">Mis décimos</span><span></span>
   </div>
 </nav>
 <div class="wrapmax">
@@ -224,9 +257,6 @@
     <p class="foot" id="nota"></p>
   </div>
 </div>
-<div class="toolbar"><div class="wrapmax">
-  <button class="fab" id="fab"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="M12 7.5v9M7.5 12h9" stroke="#fff"/></svg>Añadir número</button>
-</div></div>
 </div>
 
 <!-- hoja: añadir -->
@@ -272,21 +302,47 @@
   <p class="foot" id="avFoot"></p>
 </div>
 
-<!-- hoja: menú -->
-<div class="sheet menu" id="sheetMenu" role="dialog" aria-label="Opciones">
-  <div class="grab"></div>
-  <div class="sheet-h"><span></span><h2>Opciones</h2><button class="link r" id="mCerrar">OK</button></div>
-  <div class="group">
-    <button class="row" id="mInstalar" hidden><span class="ic" style="background:var(--blue)"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span><span class="k">Instalar la app<small>Para tenerla como una app más en tu móvil</small></span><span class="chev">›</span></button>
-    <button class="row" id="mNotif"><span class="ic" style="background:#ff3b30"><svg class="i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg></span><span class="k">Notificaciones<small id="mNotifTxt"></small></span><span class="chev">›</span></button>
-    <button class="row" id="mInvitar"><span class="ic" style="background:#34c759"><svg class="i" viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 19.5c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5M19 8v6M16 11h6"/></svg></span><span class="k">Invitar a alguien<small>Comparte el enlace con el código de invitación</small></span><span class="chev">›</span></button>
-    <button class="row" id="mDispositivo"><span class="ic" style="background:var(--indigo)"><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span><span class="k">Usar en otro dispositivo<small>Enlace privado con tu cuenta. No lo compartas.</small></span><span class="chev">›</span></button>
+<!-- menú lateral -->
+<div class="drawer-bg" id="drawerBg"></div>
+<aside class="drawer menu" id="drawer" aria-label="Menú" aria-hidden="true" tabindex="-1">
+  <div class="perfil">
+    <span class="avatar" id="dAvatar"></span>
+    <div><b id="dNombre"></b><small id="dInv"></small></div>
+    <button class="x" id="dCerrar" aria-label="Cerrar menú">✕</button>
   </div>
-  <div class="group" style="margin-top:22px">
+
+  <h3 class="dh">Avisos</h3>
+  <div class="group">
+    <button class="row" id="mNotif"><span class="ic" style="background:#ff3b30"><svg class="i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg></span><span class="k">Notificaciones<small id="mNotifTxt"></small></span><span class="chev">›</span></button>
+  </div>
+
+  <h3 class="dh">Ajustes</h3>
+  <div class="group">
+    <div class="ajuste"><span class="k">Apariencia</span>
+      <div class="seg" id="aTema" role="radiogroup" aria-label="Apariencia">
+        <button data-v="auto">Automática</button><button data-v="light">Clara</button><button data-v="dark">Oscura</button>
+      </div>
+    </div>
+    <div class="ajuste row"><span class="k">Ordenar números por</span>
+      <div class="seg" id="aOrden" role="radiogroup" aria-label="Ordenar números por">
+        <button data-v="numero">Número</button><button data-v="importe">Importe</button><button data-v="premio">Premio</button>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="dh">Compartir</h3>
+  <div class="group">
+    <button class="row" id="mInvitar"><span class="ic" style="background:#34c759"><svg class="i" viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 19.5c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5M19 8v6M16 11h6"/></svg></span><span class="k">Invitar a alguien<small>Enlace con el código de invitación</small></span><span class="chev">›</span></button>
+    <button class="row" id="mDispositivo"><span class="ic" style="background:var(--indigo)"><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span><span class="k">Usar en otro dispositivo<small>Enlace privado. No lo compartas.</small></span><span class="chev">›</span></button>
+    <button class="row" id="mInstalar" hidden><span class="ic" style="background:var(--blue)"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span><span class="k">Instalar la app<small>Tenerla como una app más</small></span><span class="chev">›</span></button>
+  </div>
+
+  <div class="group" style="margin-top:32px">
     <button class="row peligro" id="mSalir">Borrar mi cuenta</button>
   </div>
   <p class="foot">Elimina tus números y tus avisos de este servidor.</p>
-</div>
+  <p class="version">Mis décimos</p>
+</aside>
 
 <div class="toast" id="toast" hidden></div>
 
@@ -574,13 +630,21 @@
       x.importe += d.importe; x.ids.push(d.id);
       if (d.nota) x.notas.push(d.nota);
     });
-    return Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return a.numero - b.numero; });
+    var res = resultados[s], orden = localStorage.getItem("orden") || "numero";
+    var premio = function (x) { return res ? (res.tabla[x.numero] || 0) * x.importe : 0; };
+    return Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) {
+      if (orden === "importe" && b.importe !== a.importe) return b.importe - a.importe;
+      if (orden === "premio" && premio(b) !== premio(a)) return premio(b) - premio(a);
+      return a.numero - b.numero;
+    });
   }
   function pintar() {
     document.querySelectorAll("#tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.s === sorteo); });
     $("cNav").textContent = agrupado("navidad").length || "";
     $("cNino").textContent = agrupado("nino").length || "";
     $("hola").textContent = nombre ? "Hola, " + nombre : "";
+    $("dNombre").textContent = nombre || "Mis décimos"; $("dAvatar").textContent = (nombre || "?").trim().charAt(0);
+    var inv = localStorage.getItem("invitacion"); $("dInv").textContent = inv ? "Invitación " + inv : "";
     pintarEstado();
     var grupos = agrupado(sorteo), res = resultados[sorteo], jugado = 0, total = 0, html = "";
     grupos.forEach(function (g) {
@@ -597,7 +661,7 @@
         '<button class="del" data-n="' + g.numero + '" aria-label="Borrar ' + pad(g.numero) + '"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="M9 9l6 6M15 9l-6 6" stroke="var(--cell)" stroke-width="2"/></svg></button></div>';
     });
     $("lista").innerHTML = html || '<div class="empty">Aún no tienes números de ' + SORTEOS[sorteo].nombre +
-      '.<br>Pulsa <b>Añadir número</b> para guardar el primero.</div>';
+      '.<br>Pulsa <b>Añadir</b>, arriba, para guardar el primero.</div>';
     var n = grupos.length;
     $("resumen").innerHTML = !n ? "" : '<div class="sec"><div class="group">' +
       '<div class="row"><span class="k">Números</span><span class="v">' + n + "</span></div>" +
@@ -624,7 +688,7 @@
     hojaAbierta.classList.remove("open"); var h = hojaAbierta; hojaAbierta = null;
     setTimeout(function () { if (!hojaAbierta) $("sheetBg").hidden = true; }, 250);
   }
-  $("sheetBg").onclick = cerrarHoja; $("fCancel").onclick = cerrarHoja; $("mCerrar").onclick = cerrarHoja;
+  $("sheetBg").onclick = cerrarHoja; $("fCancel").onclick = cerrarHoja;
   addEventListener("scroll", function () { $("nav").classList.toggle("scrolled", scrollY > 30); }, { passive: true });
 
   // ---------- añadir
@@ -687,34 +751,100 @@
     };
   });
 
-  // ---------- menú
-  $("menuBtn").onclick = function () { pintarAviso(); $("mInstalar").hidden = !promptInstalar; abrirHoja("sheetMenu"); };
+  // ---------- menú lateral
+  var menuAbierto = false, dw = $("drawer"), dbg = $("drawerBg");
+  function abrirMenu() {
+    if (menuAbierto) return;
+    pintarAviso(); pintarAjustes(); $("mInstalar").hidden = !promptInstalar;
+    menuAbierto = true; dw.classList.add("open"); dbg.classList.add("open");
+    dw.setAttribute("aria-hidden", "false"); $("menuBtn").setAttribute("aria-expanded", "true"); $("vApp").inert = true;
+    history.pushState({ menu: 1 }, "");  // el botón atrás de Android cierra el menú
+    dw.focus({ preventScroll: true });
+  }
+  function cerrarMenu(desdeAtras) {
+    if (!menuAbierto) return;
+    menuAbierto = false; dw.classList.remove("open"); dbg.classList.remove("open");
+    dw.setAttribute("aria-hidden", "true"); $("menuBtn").setAttribute("aria-expanded", "false"); $("vApp").inert = false;
+    if (!desdeAtras && history.state && history.state.menu) history.back();
+    $("menuBtn").focus({ preventScroll: true });
+  }
+  addEventListener("popstate", function () { cerrarMenu(true); });
+  addEventListener("keydown", function (e) { if (e.key === "Escape") { if (hojaAbierta) cerrarHoja(); else cerrarMenu(); } });
+  $("menuBtn").onclick = abrirMenu; $("dCerrar").onclick = function () { cerrarMenu(); }; dbg.onclick = function () { cerrarMenu(); };
+
+  // arrastrar desde el borde izquierdo para abrir, y hacia la izquierda para cerrar
+  (function () {
+    var t = null;
+    addEventListener("touchstart", function (e) {
+      if ($("vApp").hidden || hojaAbierta || e.touches.length > 1) return;
+      var p = e.touches[0];
+      if (!menuAbierto && p.clientX > 24) return;
+      t = { x: p.clientX, y: p.clientY, w: dw.offsetWidth, abierto: menuAbierto, eje: null, dx: 0 };
+    }, { passive: true });
+    addEventListener("touchmove", function (e) {
+      if (!t) return;
+      var p = e.touches[0], dx = p.clientX - t.x, dy = p.clientY - t.y;
+      if (!t.eje) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; t.eje = Math.abs(dx) > Math.abs(dy) ? "x" : "y"; }
+      if (t.eje === "y") { t = null; return; }
+      t.dx = dx;
+      var pos = Math.max(-t.w, Math.min(0, t.abierto ? dx : dx - t.w));
+      dw.classList.add("drag"); dbg.classList.add("drag");
+      dw.style.transform = "translateX(" + pos + "px)"; dbg.style.opacity = 1 + pos / t.w; dbg.style.pointerEvents = "auto";
+    }, { passive: true });
+    addEventListener("touchend", function () {
+      if (!t) return;
+      var x = t; t = null;
+      if (x.eje !== "x") return;
+      dw.classList.remove("drag"); dbg.classList.remove("drag");
+      dw.style.transform = ""; dbg.style.opacity = ""; dbg.style.pointerEvents = "";
+      if (x.abierto ? x.dx > -x.w * 0.3 : x.dx > x.w * 0.3) { if (!x.abierto) abrirMenu(); } else if (x.abierto) cerrarMenu();
+    });
+  })();
+
+  // ajustes
+  function marcar(id, v) { document.querySelectorAll("#" + id + " button").forEach(function (b) { b.classList.toggle("on", b.dataset.v === v); b.setAttribute("aria-checked", b.dataset.v === v); }); }
+  function pintarAjustes() { marcar("aTema", localStorage.getItem("tema") || "auto"); marcar("aOrden", localStorage.getItem("orden") || "numero"); }
+  function aplicarTema(v) {
+    var root = document.documentElement;
+    if (v === "light" || v === "dark") root.dataset.theme = v; else delete root.dataset.theme;
+    document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+      m.content = v === "dark" ? "#000000" : v === "light" ? "#f2f2f7" : (/dark/.test(m.media) ? "#000000" : "#f2f2f7");
+    });
+  }
+  document.querySelectorAll("#aTema button").forEach(function (b) {
+    b.onclick = function () { localStorage.setItem("tema", b.dataset.v); aplicarTema(b.dataset.v); pintarAjustes(); };
+  });
+  document.querySelectorAll("#aOrden button").forEach(function (b) {
+    b.onclick = function () { localStorage.setItem("orden", b.dataset.v); pintarAjustes(); pintar(); };
+  });
+  aplicarTema(localStorage.getItem("tema") || "auto");
+
   $("mNotif").onclick = function () {
-    cerrarHoja(); abrirAsistente();
+    cerrarMenu(); abrirAsistente();
   };
   $("mInvitar").onclick = function () {
-    cerrarHoja();
+    cerrarMenu();
     var inv = localStorage.getItem("invitacion") || "";
     copiar("Apunta tus décimos y te aviso si tocan 🎄 " + location.origin + location.pathname + (inv ? "?inv=" + encodeURIComponent(inv) : ""), "Enlace de invitación copiado");
   };
   $("mDispositivo").onclick = function () {
-    cerrarHoja();
+    cerrarMenu();
     copiar(location.origin + location.pathname + "#t=" + token, "Enlace copiado. Ábrelo en tu otro dispositivo y no se lo pases a nadie.");
   };
   $("mSalir").onclick = function () {
-    cerrarHoja();
+    cerrarMenu();
     if (!confirm("Se borrarán tus números y tus avisos de este servidor. ¿Seguro?")) return;
     var quitarSub = swReg ? swReg.pushManager.getSubscription().then(function (s) { return s && s.unsubscribe(); }) : Promise.resolve();
     quitarSub.catch(function () {}).then(function () { return api("DELETE", "/api/cuenta"); }).then(function () { salir(false); }).catch(function (e) { toast(e.message); });
   };
   function salir(silencioso) {
-    localStorage.removeItem("token"); token = null; decimos = [];
+    localStorage.removeItem("token"); token = null; decimos = []; cerrarMenu(); cerrarHoja();
     if (!silencioso) toast("Cuenta borrada");
     mostrarBienvenida();
   }
 
   window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); promptInstalar = e; });
-  $("mInstalar").onclick = function () { cerrarHoja(); if (promptInstalar) { promptInstalar.prompt(); promptInstalar = null; } };
+  $("mInstalar").onclick = function () { cerrarMenu(); if (promptInstalar) { promptInstalar.prompt(); promptInstalar = null; } };
 
   // ---------- bienvenida
   function mostrarBienvenida() {
