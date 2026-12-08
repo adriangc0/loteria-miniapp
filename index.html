@@ -5,130 +5,138 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mis décimos</title>
 <meta name="description" content="Guarda tus décimos de lotería y recibe un aviso si salen premiados.">
-<meta name="theme-color" content="#9c0f24">
+<meta name="theme-color" content="#e9ede6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151a19" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Mis décimos">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Zilla+Slab:wght@600;700&display=swap" rel="stylesheet">
 <script src="config.js"></script>
 <style>
+  /* Papel de décimo: verde grisáceo de papel de seguridad, tinta azul negra, acebo y sello rojo. */
   :root {
-    --bg: #f2efe9; --card: #ffffff; --text: #1d1b19; --hint: #8a847c;
-    --red: #b3122e; --gold: #c99a2e; --win: #1f8a4c;
-    --line: rgba(138,132,124,.22); --radius: 16px;
+    --papel: #e9ede6; --hoja: #f6f8f3; --tinta: #1e2a2e; --gris: #5f6b68; --raya: #c9d1c8;
+    --acebo: #1d5b47; --acebo-claro: #d5e4dc; --sello: #b4232f; --boj: #e7cf98;
+    --num: "Zilla Slab", "Rockwell", Georgia, serif;
+    --txt: "Atkinson Hyperlegible", system-ui, sans-serif;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #141213; --card: #211e1f; --text: #f1ece6; --hint: #9b938b; --line: rgba(155,147,139,.22); --win: #3fbf74; }
+    :root { --papel: #151a19; --hoja: #1d2423; --tinta: #e4e9e2; --gris: #9aa6a2; --raya: #33403d;
+      --acebo: #6fc0a0; --acebo-claro: #20352e; --sello: #f0717a; --boj: #4a3f25; }
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; background: var(--bg); color: var(--text);
-    font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif; }
-  body { padding-bottom: calc(110px + env(safe-area-inset-bottom)); min-height: 100vh; }
+  html, body { margin: 0; background: var(--papel); color: var(--tinta); font: 17px/1.45 var(--txt); }
+  body { padding-bottom: calc(96px + env(safe-area-inset-bottom)); min-height: 100vh;
+    /* trama fina del papel de seguridad */
+    background-image: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--raya) 35%, transparent) 7px 8px); }
   button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--acebo); outline-offset: 2px; }
   [hidden] { display: none !important; }
-  .wrapmax { max-width: 560px; margin: 0 auto; }
+  .wrapmax { max-width: 540px; margin: 0 auto; }
 
-  header { position: relative; overflow: hidden; color: #fff; padding: calc(18px + env(safe-area-inset-top)) 20px 64px;
-    background: radial-gradient(120% 140% at 100% 0%, #d8343f 0%, #9c0f24 55%, #6d0a19 100%); }
-  header::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .18;
-    background-image: radial-gradient(#fff 1px, transparent 1.4px); background-size: 22px 22px; }
-  .hrow { display: flex; align-items: center; justify-content: space-between; position: relative; z-index: 1; }
-  header h1 { margin: 0; font: 700 26px/1.1 Georgia, "Iowan Old Style", serif; }
-  .hola { font-size: 13px; opacity: .85; margin-top: 2px; }
-  .menuBtn { border: 0; background: rgba(255,255,255,.16); color: #fff; width: 38px; height: 38px; border-radius: 50%; font-size: 20px; line-height: 1; }
-  .sub { margin-top: 10px; position: relative; z-index: 1; }
-  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px;
-    background: rgba(255,255,255,.16); font-size: 13px; font-weight: 600; }
-  .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: #ffd66b; }
-  .pill.live .dot { background: #5dff9a; animation: pulse 1.2s infinite; }
-  @keyframes pulse { 50% { opacity: .3; } }
+  header { padding: calc(20px + env(safe-area-inset-top)) 20px 0; }
+  .hrow { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  header h1 { margin: 0; font: 700 30px/1.1 var(--num); letter-spacing: -.01em; }
+  .hola { color: var(--gris); margin-top: 2px; }
+  .menuBtn { border: 1px solid var(--raya); background: var(--hoja); border-radius: 6px; padding: 6px 12px; font-size: 15px; }
+  .sub { margin-top: 14px; font-size: 15px; color: var(--gris); display: flex; align-items: center; gap: 8px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; }
+  .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gris); }
+  .pill.live { color: var(--sello); font-weight: 700; }
+  .pill.live .dot { background: var(--sello); animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) { .pill.live .dot { animation: none; } .sheet { transition: none !important; } }
 
-  .wrap { padding: 0 14px; margin-top: -46px; position: relative; z-index: 1; }
-  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px;
-    background: var(--card); box-shadow: 0 6px 20px rgba(0,0,0,.08); }
-  .tabs button { border: 0; background: none; padding: 9px 0; border-radius: 10px; font-weight: 600; color: var(--hint); }
-  .tabs button.on { background: var(--red); color: #fff; }
-  .tabs small { font-weight: 500; opacity: .8; }
+  .wrap { padding: 0 20px; }
+  .tabs { display: flex; gap: 26px; margin-top: 22px; border-bottom: 1px solid var(--raya); }
+  .tabs button { border: 0; background: none; padding: 8px 0 10px; font-weight: 700; color: var(--gris); margin-bottom: -1px;
+    border-bottom: 3px solid transparent; }
+  .tabs button.on { color: var(--tinta); border-bottom-color: var(--acebo); }
+  .tabs small { font-weight: 400; margin-left: 2px; }
 
-  .card { background: var(--card); border-radius: var(--radius); padding: 14px 16px; margin: 12px 0; }
-  .aviso { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: start;
-    border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); background: color-mix(in srgb, var(--gold) 10%, var(--card)); }
-  .aviso .ico { font-size: 26px; grid-row: 1 / span 3; }
-  .aviso b { font-size: 15px; }
-  .aviso p { margin: 0; font-size: 13px; color: var(--hint); }
-  .aviso .acc { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-  .btn { border: 0; border-radius: 10px; padding: 9px 14px; background: var(--red); color: #fff; font-weight: 700; font-size: 14px; }
-  .btn.sec { background: var(--line); color: var(--text); }
-  .ok { border-color: color-mix(in srgb, var(--win) 40%, transparent); background: color-mix(in srgb, var(--win) 8%, var(--card)); }
+  /* avisos: franja con filete, no tarjeta */
+  .aviso { margin: 18px 0 4px; padding: 12px 0 12px 16px; border-left: 4px solid var(--acebo); }
+  .aviso .ico { display: none; }
+  .aviso b { display: block; }
+  .aviso p { margin: 4px 0 0; color: var(--gris); font-size: 15px; }
+  .aviso .acc { margin-top: 10px; }
+  .btn { border: 0; border-radius: 6px; padding: 10px 16px; background: var(--acebo); color: var(--hoja); font-weight: 700; font-size: 16px; }
 
-  .stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 12px 0 6px; background: var(--card);
-    border-radius: var(--radius); padding: 12px 4px; text-align: center; }
-  .stats div + div { border-left: 1px solid var(--line); }
-  .stats b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
-  .stats span { font-size: 12px; color: var(--hint); }
-  .stats .win b { color: var(--win); }
-  .note { font-size: 13px; color: var(--hint); margin: 10px 4px; }
-  .note a { color: var(--red); cursor: pointer; text-decoration: none; font-weight: 600; }
+  .resumen { margin: 20px 0 6px; font-size: 16px; color: var(--gris); }
+  .resumen strong { color: var(--tinta); }
+  .gana { display: block; margin-top: 6px; color: var(--acebo); font: 700 30px/1.15 var(--num); font-variant-numeric: lining-nums tabular-nums; }
+  .nw { white-space: nowrap; }
+  .note { font-size: 15px; color: var(--gris); margin: 8px 0 0; }
+  .note a { color: var(--acebo); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; font-weight: 700; }
 
-  .ticket { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px;
-    background: var(--card); border-radius: var(--radius); padding: 14px 16px 14px 22px; margin: 10px 0; animation: in .25s ease-out; }
-  @keyframes in { from { opacity: 0; transform: translateY(6px); } }
-  .ticket::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 5px;
-    border-radius: 0 4px 4px 0; background: linear-gradient(var(--gold), #e8c66a); }
-  .ticket.win::before { background: var(--win); }
-  .num { font: 700 30px/1 Georgia, "Iowan Old Style", serif; letter-spacing: 3px; font-variant-numeric: tabular-nums; }
-  .meta { grid-column: 1; font-size: 13px; color: var(--hint); }
-  .meta i { color: var(--text); opacity: .75; }
-  .del { grid-row: 1 / span 2; grid-column: 2; border: 0; background: none; width: 36px; height: 36px; border-radius: 50%; color: var(--hint); font-size: 18px; }
-  .del:active { background: var(--line); }
-  .prize { grid-column: 1 / -1; margin-top: 6px; padding: 8px 10px; border-radius: 10px; font-size: 13px;
-    background: color-mix(in srgb, var(--win) 12%, transparent); color: var(--win); }
-  .prize b { font-size: 15px; }
-  .empty { text-align: center; padding: 34px 20px; color: var(--hint); }
-  .empty .big { font-size: 44px; }
+  /* lista de números: renglones de un libro de cuentas */
+  #lista { margin-top: 14px; border-top: 2px solid var(--tinta); }
+  .ticket { position: relative; display: grid; grid-template-columns: 1fr auto auto; align-items: baseline; column-gap: 14px;
+    padding: 16px 0 14px; border-bottom: 1px solid var(--raya); }
+  .num { font: 700 38px/1 var(--num); letter-spacing: .08em; font-variant-numeric: tabular-nums lining-nums; }
+  .imp { grid-column: 2; grid-row: 1; font-size: 16px; font-variant-numeric: tabular-nums; text-align: right; }
+  .meta { grid-column: 1 / 3; margin-top: 4px; font-size: 15px; color: var(--gris); }
+  .del { grid-column: 3; grid-row: 1; align-self: center; border: 0; background: none; width: 40px; height: 40px; margin-right: -10px;
+    border-radius: 6px; color: var(--gris); font-size: 20px; }
+  .del:active { background: var(--raya); }
+  .ticket.win .num { color: var(--acebo); }
+  .prize { position: relative; grid-column: 1 / -1; margin-top: 10px; padding: 10px 110px 10px 12px; background: var(--acebo-claro); border-radius: 4px; font-size: 15px; }
+  .prize b { display: block; font: 700 22px/1.2 var(--num); color: var(--acebo); font-variant-numeric: lining-nums tabular-nums; }
+  .sello { position: absolute; right: 12px; top: 50%; margin-top: -14px; transform: rotate(-6deg); color: var(--sello);
+    border: 2px solid currentColor; border-radius: 4px; padding: 1px 8px; font: 700 15px/1.3 var(--num); opacity: .85; }
+  .empty { padding: 28px 0; color: var(--gris); }
+  .empty b { color: var(--tinta); }
 
-  .fab { position: fixed; right: max(18px, calc(50% - 262px)); bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 5;
-    border: 0; border-radius: 99px; padding: 14px 20px; background: var(--red); color: #fff; font-weight: 700;
-    box-shadow: 0 8px 24px rgba(179,18,46,.35); }
+  .fab { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; max-width: 540px; margin: 0 auto;
+    padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: var(--papel); border: 0; }
+  .fab span { display: block; border-radius: 6px; padding: 14px; background: var(--acebo); color: var(--hoja); font-weight: 700; text-align: center; }
 
-  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 10; }
-  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; background: var(--card); border-radius: 20px 20px 0 0;
-    padding: 10px 18px calc(18px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .25s ease;
-    max-width: 560px; margin: 0 auto; max-height: 92vh; overflow: auto; }
+  .sheet-bg { position: fixed; inset: 0; background: rgba(20,26,25,.45); z-index: 10; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; background: var(--hoja); border-radius: 14px 14px 0 0;
+    padding: 10px 20px calc(20px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .25s ease;
+    max-width: 540px; margin: 0 auto; max-height: 92vh; overflow: auto; }
   .sheet.open { transform: none; }
-  .sheet .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 12px; }
-  .sheet h2 { margin: 0 0 14px; font: 700 20px Georgia, serif; }
-  label { display: block; font-size: 13px; color: var(--hint); margin: 12px 0 6px; }
-  input { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--bg);
-    color: var(--text); font: inherit; outline: none; }
-  input:focus { border-color: var(--red); }
-  input.numero { font: 700 32px Georgia, serif; letter-spacing: 8px; text-align: center; }
-  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .seg button { border: 1px solid var(--line); background: none; border-radius: 12px; padding: 10px 4px; font-size: 13px; }
-  .seg button.on { border-color: var(--red); background: color-mix(in srgb, var(--red) 10%, transparent); color: var(--red); font-weight: 700; }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .juega { margin-top: 10px; font-size: 14px; }
-  .juega b { color: var(--red); }
-  .add { width: 100%; margin-top: 18px; border: 0; border-radius: 12px; padding: 14px; background: var(--red); color: #fff; font-weight: 700; }
+  .sheet .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--raya); margin: 0 auto 14px; }
+  .sheet h2 { margin: 0 0 16px; font: 700 24px/1.2 var(--num); }
+  label { display: block; font-size: 15px; color: var(--gris); margin: 14px 0 6px; }
+  input { width: 100%; border: 1px solid var(--raya); border-radius: 6px; padding: 12px; background: var(--papel);
+    color: var(--tinta); font: inherit; outline: none; }
+  input:focus { border-color: var(--acebo); box-shadow: 0 0 0 1px var(--acebo); }
+  input.numero { font: 700 44px/1 var(--num); font-variant-numeric: lining-nums tabular-nums; letter-spacing: .25em; text-align: center; padding: 14px 0 14px .25em; }
+  .seg { display: grid; gap: 0; border: 1px solid var(--raya); border-radius: 6px; overflow: hidden; }
+  .seg button { display: flex; justify-content: space-between; align-items: center; border: 0; background: none; padding: 12px 14px; text-align: left; }
+  .seg button + button { border-top: 1px solid var(--raya); }
+  .seg button::after { content: ""; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--raya); flex: none; }
+  .seg button.on { font-weight: 700; background: var(--acebo-claro); }
+  .seg button.on::after { border: 6px solid var(--acebo); }
+  .seg small { color: var(--gris); font-weight: 400; margin-left: auto; margin-right: 12px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .juega { margin-top: 12px; font-size: 16px; }
+  .juega b { color: var(--acebo); }
+  .add { width: 100%; margin-top: 20px; border: 0; border-radius: 6px; padding: 14px; background: var(--acebo); color: var(--hoja); font-weight: 700; }
   .add:disabled { opacity: .4; }
-  .err { color: var(--red); font-size: 13px; min-height: 18px; margin-top: 6px; }
-  .menu button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 14px 4px; border-bottom: 1px solid var(--line); font-size: 15px; }
-  .menu button small { display: block; color: var(--hint); font-size: 12px; }
-  .menu .peligro { color: var(--red); }
+  .err { color: var(--sello); font-size: 15px; min-height: 20px; margin-top: 6px; }
+  .menu button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 14px 0; border-bottom: 1px solid var(--raya); font-weight: 700; }
+  .menu button small { display: block; color: var(--gris); font-size: 15px; font-weight: 400; }
+  .menu .peligro { color: var(--sello); }
 
   /* bienvenida */
-  .welcome { min-height: 100vh; display: flex; flex-direction: column; color: #fff;
-    background: radial-gradient(120% 90% at 100% 0%, #d8343f 0%, #9c0f24 50%, #5e0815 100%); padding: calc(40px + env(safe-area-inset-top)) 22px 30px; }
-  .welcome h1 { font: 700 38px/1.05 Georgia, serif; margin: 20px 0 10px; }
-  .welcome p { opacity: .9; margin: 0 0 6px; }
-  .welcome .box { margin-top: auto; background: var(--card); color: var(--text); border-radius: 20px; padding: 18px; }
-  .welcome .ticketdemo { margin-top: 22px; background: #fbf4e4; color: #6d0a19; border-radius: 14px; padding: 14px 18px;
-    font: 700 40px Georgia, serif; letter-spacing: 6px; width: max-content; transform: rotate(-3deg); box-shadow: 0 10px 30px rgba(0,0,0,.25);
-    border-left: 8px dotted #c99a2e; }
-  .toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20;
-    background: #1d1b19; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; max-width: 90vw; text-align: center; }
+  .welcome { min-height: 100vh; display: flex; flex-direction: column; padding: calc(36px + env(safe-area-inset-top)) 20px 30px; }
+  .welcome .ticketdemo { align-self: flex-start; margin-top: 8px; padding: 18px 26px 14px 34px; background: var(--hoja);
+    font: 700 52px/1 var(--num); font-variant-numeric: lining-nums; letter-spacing: .1em; color: var(--acebo); border: 1px solid var(--raya); border-radius: 3px;
+    /* filete de la matriz: el borde troquelado por donde se corta el décimo */
+    background-image: radial-gradient(circle at 0 50%, var(--papel) 4px, transparent 4.5px); background-size: 12px 12px;
+    background-repeat: repeat-y; background-position: 8px 0; }
+  .welcome h1 { font: 700 40px/1.05 var(--num); margin: 34px 0 10px; }
+  .welcome p { margin: 0; max-width: 32em; }
+  .welcome .box { margin-top: 30px; }
+  .toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20;
+    background: var(--tinta); color: var(--hoja); padding: 10px 16px; border-radius: 6px; font-size: 15px; max-width: 90vw; text-align: center; }
 </style>
 </head>
 <body>
@@ -138,7 +146,7 @@
   <div class="wrapmax" style="width:100%;display:flex;flex-direction:column;flex:1">
     <div class="ticketdemo">79432</div>
     <h1>Mis décimos</h1>
-    <p>Guarda los números que juegas esta Navidad y te aviso al momento si alguno sale premiado.</p>
+    <p>Guarda los números que juegas esta Navidad. Si alguno sale premiado, te llega un aviso al móvil.</p>
     <div class="box">
       <label for="wNombre" style="margin-top:0">¿Cómo te llamas?</label>
       <input id="wNombre" maxlength="40" placeholder="Tu nombre" autocomplete="given-name">
@@ -155,8 +163,8 @@
 <header>
   <div class="wrapmax">
     <div class="hrow">
-      <div><h1>🎄 Mis décimos</h1><div class="hola" id="hola"></div></div>
-      <button class="menuBtn" id="menuBtn" aria-label="Menú">⋯</button>
+      <div><h1>Mis décimos</h1><div class="hola" id="hola"></div></div>
+      <button class="menuBtn" id="menuBtn" aria-label="Menú">Opciones</button>
     </div>
     <div class="sub"><span class="pill" id="estado"><span class="dot"></span><span id="estadoTxt">Cargando…</span></span></div>
   </div>
@@ -168,15 +176,11 @@
     <button data-s="nino">El Niño <small id="cNino"></small></button>
   </div>
   <div id="avisoNotif"></div>
-  <div class="stats">
-    <div><b id="sNum">0</b><span>números</span></div>
-    <div><b id="sJug">0 €</b><span>jugado</span></div>
-    <div class="win"><b id="sPre">—</b><span>premios</span></div>
-  </div>
+  <p class="resumen" id="resumen"></p>
   <div class="note" id="nota"></div>
   <div id="lista"></div>
 </div>
-<button class="fab" id="fab">＋ Añadir número</button>
+<button class="fab" id="fab"><span>Añadir número</span></button>
 </div>
 
 <!-- hoja: añadir -->
@@ -186,14 +190,14 @@
   <h2 id="addTitulo">Nuevo número</h2>
   <input class="numero" id="fNum" inputmode="numeric" maxlength="5" placeholder="00000" autocomplete="off" aria-label="Número">
   <label>¿Qué es?</label>
-  <div class="seg" id="fTipo">
-    <button data-t="decimo" class="on">🎫 Décimo<br><small>20 €</small></button>
-    <button data-t="part">🤝 Participación</button>
-    <button data-t="otro">✏️ Otro importe</button>
+  <div class="seg" id="fTipo" role="radiogroup">
+    <button data-t="decimo" class="on">Décimo <small>20 €</small></button>
+    <button data-t="part">Participación</button>
+    <button data-t="otro">Otra cantidad</button>
   </div>
   <div id="fPart" hidden>
     <div class="row2">
-      <div><label for="fPrecio">Precio pagado (€)</label><input id="fPrecio" inputmode="decimal" placeholder="5"></div>
+      <div><label for="fPrecio">Has pagado (€)</label><input id="fPrecio" inputmode="decimal" placeholder="5"></div>
       <div><label for="fDon">Donativo (€)</label><input id="fDon" inputmode="decimal" placeholder="1"></div>
     </div>
   </div>
@@ -206,14 +210,14 @@
 </div>
 
 <!-- hoja: menú -->
-<div class="sheet menu" id="sheetMenu" role="dialog" aria-label="Menú">
+<div class="sheet menu" id="sheetMenu" role="dialog" aria-label="Opciones">
   <div class="grab"></div>
   <h2>Opciones</h2>
-  <button id="mInstalar" hidden>📲 Instalar la app<small>Para tenerla como una app más en tu móvil</small></button>
-  <button id="mNotif">🔔 Notificaciones<small id="mNotifTxt"></small></button>
-  <button id="mInvitar">👪 Invitar a alguien<small>Copia el enlace con el código de invitación</small></button>
-  <button id="mDispositivo">📱 Usar en otro dispositivo<small>Copia un enlace privado con tu cuenta. No lo compartas.</small></button>
-  <button id="mSalir" class="peligro">🗑️ Borrar mi cuenta<small>Elimina tus números de este servidor</small></button>
+  <button id="mInstalar" hidden>Instalar la app<small>Para tenerla como una app más en tu móvil</small></button>
+  <button id="mNotif">Notificaciones<small id="mNotifTxt"></small></button>
+  <button id="mInvitar">Invitar a alguien<small>Copia el enlace con el código de invitación</small></button>
+  <button id="mDispositivo">Usar en otro dispositivo<small>Copia un enlace privado con tu cuenta. No lo compartas.</small></button>
+  <button id="mSalir" class="peligro">Borrar mi cuenta<small>Elimina tus números de este servidor</small></button>
 </div>
 
 <div class="toast" id="toast" hidden></div>
@@ -282,13 +286,13 @@
   // ---------- premios (mismo cálculo que el servidor)
   function desglose(s, numero, billete, res) {
     if (s === "nino") {
-      if (res.Primer_premio === numero) return ["🥇 Primer premio"];
-      if (res.Segundo_Premio === numero) return ["🥈 Segundo premio"];
-      if (res.Tercer_Premio === numero) return ["🥉 Tercer premio"];
+      if (res.Primer_premio === numero) return ["Primer premio"];
+      if (res.Segundo_Premio === numero) return ["Segundo premio"];
+      if (res.Tercer_Premio === numero) return ["Tercer premio"];
       return [billete === 200 ? "Reintegro" : "Premio"];
     }
     var partes = [], resto = billete / 10, p1 = res.numero1, p2 = res.numero2, p3 = res.numero3, i;
-    var mayores = [["numero1", "🥇 EL GORDO", 400000], ["numero2", "🥈 Segundo premio", 125000], ["numero3", "🥉 Tercer premio", 50000],
+    var mayores = [["numero1", "El Gordo", 400000], ["numero2", "Segundo premio", 125000], ["numero3", "Tercer premio", 50000],
       ["numero4", "Cuarto premio", 20000], ["numero5", "Cuarto premio", 20000]];
     for (i = 6; i <= 13; i++) mayores.push(["numero" + i, "Quinto premio", 6000]);
     for (i = 0; i < mayores.length; i++) if (res[mayores[i][0]] === numero) { partes.push(mayores[i][1]); resto -= mayores[i][2]; break; }
@@ -335,9 +339,13 @@
     var e = estados[sorteo], pill = $("estado"), txt;
     pill.classList.remove("live");
     if (!e) { $("estadoTxt").textContent = "Sin conexión con los resultados"; return; }
-    if (e.status === 0) { var f = new Date(e.drawDate); txt = "Sorteo " + f.getDate() + "/" + (f.getMonth() + 1) + " · " + cuentaAtras(e.drawDate); }
-    else if (e.status === 1) { txt = "🔴 Sorteo en directo"; pill.classList.add("live"); }
-    else if (e.status < 4) txt = "Sorteo terminado · resultados provisionales";
+    if (e.status === 0) {
+      var f = new Date(e.drawDate), c = cuentaAtras(e.drawDate);
+      txt = "Sorteo el " + f.getDate() + " de " + ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+        "septiembre", "octubre", "noviembre", "diciembre"][f.getMonth()] + (c ? ", " + c : "");
+    }
+    else if (e.status === 1) { txt = "Sorteo en directo"; pill.classList.add("live"); }
+    else if (e.status < 4) txt = "Sorteo terminado. Resultados provisionales";
     else txt = "Lista oficial publicada";
     $("estadoTxt").textContent = txt;
   }
@@ -369,20 +377,20 @@
   function pintarAviso() {
     var html = "";
     if (!soportaPush() && esIOS && !instalada) {
-      html = '<div class="card aviso"><div class="ico">📲</div><b>Para recibir avisos en iPhone</b>' +
-        "<p>Pulsa el botón <b>Compartir</b> (el cuadrado con la flecha ⬆️) y elige <b>Añadir a pantalla de inicio</b>. " +
+      html = '<div class="aviso"><b>Para recibir avisos en iPhone</b>' +
+        "<p>Pulsa el botón <b>Compartir</b> (el cuadrado con la flecha) y elige <b>Añadir a pantalla de inicio</b>. " +
         "Luego abre <b>Mis décimos</b> desde ese icono y activa los avisos.</p></div>";
     } else if (!soportaPush()) {
-      html = '<div class="card aviso"><div class="ico">⚠️</div><b>Este navegador no admite avisos</b><p>Prueba con Chrome en Android o Safari en iPhone (añadiendo la app a la pantalla de inicio).</p></div>';
+      html = '<div class="aviso"><b>Este navegador no admite avisos</b><p>Prueba con Chrome en Android o Safari en iPhone (añadiendo la app a la pantalla de inicio).</p></div>';
     } else if (Notification.permission === "denied") {
-      html = '<div class="card aviso"><div class="ico">🔕</div><b>Has bloqueado las notificaciones</b><p>Actívalas en los ajustes del navegador para esta web y vuelve a abrir la app.</p></div>';
+      html = '<div class="aviso"><b>Has bloqueado las notificaciones</b><p>Actívalas en los ajustes del navegador para esta web y vuelve a abrir la app.</p></div>';
     } else if (!suscrito) {
-      html = '<div class="card aviso"><div class="ico">🔔</div><b>Activa los avisos</b><p>Así te llega una notificación al momento si sale premiado alguno de tus números, aunque tengas la app cerrada.</p>' +
+      html = '<div class="aviso"><b>Activa los avisos</b><p>Así te llega una notificación al momento si sale premiado alguno de tus números, aunque tengas la app cerrada.</p>' +
         '<div class="acc"><button class="btn" id="btnNotif">Activar avisos</button></div></div>';
     }
     $("avisoNotif").innerHTML = html;
     var b = $("btnNotif"); if (b) b.onclick = activarNotificaciones;
-    $("mNotifTxt").textContent = suscrito ? "Activadas en este dispositivo · pulsa para enviar una prueba" : "Desactivadas en este dispositivo · pulsa para activarlas";
+    $("mNotifTxt").textContent = suscrito ? "Activadas en este dispositivo. Pulsa para enviar una prueba." : "Desactivadas en este dispositivo. Pulsa para activarlas.";
   }
 
   // ---------- pintar
@@ -407,18 +415,21 @@
       jugado += g.importe;
       var billete = res ? (res.tabla[g.numero] || 0) : 0, premio = billete * g.importe / 200;
       total += premio;
-      var meta = g.importe === 20 && g.ids.length === 1 ? "Décimo · 20 €" : euros(g.importe) + " jugados";
+      var dec = g.importe / 20, imp = Number.isInteger(dec) && dec >= 1
+        ? euros(g.importe) + (dec > 1 ? " (" + dec + " déc.)" : "") : euros(g.importe);
       html += '<div class="ticket' + (premio ? " win" : "") + '"><div class="num">' + pad(g.numero) + "</div>" +
+        '<div class="imp">' + imp + "</div>" +
         '<button class="del" data-n="' + g.numero + '" aria-label="Borrar ' + pad(g.numero) + '">✕</button>' +
-        '<div class="meta">' + meta + (g.notas.length ? " · <i>" + esc(g.notas.join(", ")) + "</i>" : "") + "</div>" +
-        (premio ? '<div class="prize">🎉 ' + esc(desglose(sorteo, g.numero, billete, res.resumen).join(" + ")) +
-          "<br><b>Te tocan " + euros(premio) + "</b> · " + euros(billete / 10) + " por décimo</div>" : "") + "</div>";
+        (g.notas.length ? '<div class="meta">' + esc(g.notas.filter(function (x, i, a) { return a.indexOf(x) === i; }).join(", ")) + "</div>" : "") +
+        (premio ? '<div class="prize"><span class="sello">Premiado</span><b>' + euros(premio) + "</b>" +
+          esc(desglose(sorteo, g.numero, billete, res.resumen).join(" + ")) + ". " + euros(billete / 10) + " por décimo.</div>" : "") + "</div>";
     });
-    $("lista").innerHTML = html || '<div class="empty"><div class="big">🎫</div>Aún no tienes números de ' + SORTEOS[sorteo].nombre +
-      '.<br>Pulsa <b>Añadir número</b> para guardar el primero.</div>';
-    $("sNum").textContent = grupos.length;
-    $("sJug").textContent = euros(jugado);
-    $("sPre").textContent = res ? euros(total) : "—";
+    $("lista").innerHTML = html || '<div class="empty">Aún no tienes números de ' + SORTEOS[sorteo].nombre +
+      '. Pulsa <b>Añadir número</b> para guardar el primero.</div>';
+    var n = grupos.length;
+    $("resumen").innerHTML = !n ? "" : "Llevas <strong>" + n + " número" + (n !== 1 ? "s" : "") + "</strong> y <strong>" +
+      euros(jugado) + "</strong> jugados." + (res ? (total ? '<span class="gana">Te han tocado <span class="nw">' + euros(total) + "</span></span>" :
+      " De momento no ha tocado nada.") : "");
     var nota = "";
     if (res && res.prueba) nota = "Mostrando premios del sorteo de " + res.year + ", solo como prueba. <a id='quitarPrueba'>Quitar</a>";
     else if (!res && grupos.length && estados[sorteo] && estados[sorteo].status === 0)
@@ -465,7 +476,7 @@
   $("fab").onclick = function () {
     ["fNum", "fNota", "fPrecio", "fDon", "fImp"].forEach(function (id) { $(id).value = ""; });
     $("fErr").textContent = ""; ponerTipo("decimo");
-    $("addTitulo").textContent = "Nuevo número · " + SORTEOS[sorteo].nombre;
+    $("addTitulo").textContent = "Nuevo número de " + SORTEOS[sorteo].nombre;
     abrirHoja("sheetAdd");
     setTimeout(function () { $("fNum").focus(); }, 250);
   };
