@@ -146,6 +146,28 @@
   .welcome .row label { width: 92px; }
   .big { width: 100%; margin-top: auto; border: 0; border-radius: 14px; height: 50px; background: var(--tint); color: #fff; font-weight: 600; }
   .big:disabled { opacity: .4; }
+  /* pasos numerados (bienvenida y prueba de avisos) */
+  .paso { --inset: 56px; align-items: flex-start; }
+  .paso .n { width: 28px; height: 28px; border-radius: 50%; background: var(--fill); display: grid; place-items: center;
+    font-weight: 600; font-size: 15px; flex: none; margin-top: -2px; }
+  .paso.actual .n { background: var(--tint); color: #fff; }
+  .paso.hecho .n { background: var(--green); color: #fff; }
+  .paso.bloq { opacity: .45; }
+  .paso .k > b { display: block; font-weight: 600; }
+  .paso b { font-weight: 600; }
+  .welcome .paso p, .welcome .aviso p { text-align: left; margin: 2px 0 0; max-width: none; }
+  .paso p { margin: 2px 0 0; color: var(--label2); font-size: 15px; letter-spacing: -.24px; line-height: 20px; }
+  .paso ul { margin: 6px 0 0; padding-left: 18px; color: var(--label2); font-size: 15px; letter-spacing: -.24px; line-height: 20px; }
+  .paso li + li { margin-top: 4px; }
+  .acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn.sec { background: var(--fill); color: var(--label); }
+  .btn.ok { background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green); }
+  .cuenta { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--label); }
+  .intro { margin: 0 4px 16px; color: var(--label2); font-size: 15px; letter-spacing: -.24px; line-height: 20px; }
+  .glifo { display: inline-block; vertical-align: -3px; width: 18px; height: 18px; color: var(--blue); }
+  .welcome .sec .group { margin-top: 0; }
+  .welcome .aviso b { font-size: 17px; }
+  .textlink { border: 0; background: none; color: var(--tint); font-size: 15px; padding: 12px 0; align-self: center; }
   .toast { position: fixed; left: 50%; bottom: calc(70px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20;
     background: rgba(40,40,42,.88); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: #fff; padding: 10px 18px;
     border-radius: 999px; font-size: 15px; letter-spacing: -.24px; max-width: 90vw; text-align: center; }
@@ -159,14 +181,22 @@
     <img class="appicon" src="icons/icon-192.png" alt="">
     <h1>Mis décimos</h1>
     <p>Guarda los números que juegas esta Navidad. Si alguno sale premiado, te llega un aviso al móvil.</p>
+    <div id="wInstalar"></div>
+    <div id="wForm">
     <div class="group">
       <div class="row"><label for="wNombre">Nombre</label><input class="left" id="wNombre" maxlength="40" placeholder="Tu nombre" autocomplete="given-name"></div>
       <div class="row"><label for="wCodigo">Invitación</label><input class="left" id="wCodigo" maxlength="20" placeholder="Código" autocapitalize="characters" autocomplete="off"></div>
     </div>
     <p class="foot" style="text-align:left;margin-top:7px">Te lo da quien te pasó el enlace.</p>
     <p class="foot err" id="wErr" style="text-align:left"></p>
+    </div>
+    <div class="sec" id="wPasos">
+      <h2 class="sec-h" id="wPasosTit">Para que te lleguen los avisos</h2>
+      <div class="group" id="wPasosLista"></div>
+    </div>
     <div style="flex:1;min-height:32px"></div>
     <button class="big" id="wEntrar">Empezar</button>
+    <button class="textlink" id="wSinInstalar" hidden>Entrar sin instalarla (no recibirás avisos)</button>
   </div>
 </section>
 
@@ -231,6 +261,15 @@
     <div class="group"><div class="row"><label for="fNota">Nota</label><input id="fNota" maxlength="80" placeholder="De quién es, la peña…"></div></div>
     <p class="foot err" id="fErr"></p>
   </div>
+</div>
+
+<!-- hoja: prueba de avisos -->
+<div class="sheet" id="sheetAvisos" role="dialog" aria-labelledby="avTitulo">
+  <div class="grab"></div>
+  <div class="sheet-h"><button class="link" id="avCerrar">Ahora no</button><h2 id="avTitulo">Prueba los avisos</h2><span></span></div>
+  <p class="intro">Antes del sorteo, comprueba que los avisos llegan a este dispositivo. Tardas un minuto.</p>
+  <div class="group" id="avPasos"></div>
+  <p class="foot" id="avFoot"></p>
 </div>
 
 <!-- hoja: menú -->
@@ -394,12 +433,11 @@
   function activarNotificaciones() {
     if (!soportaPush()) return toast(esIOS && !instalada ? "Primero añade la app a la pantalla de inicio" : "Este navegador no admite notificaciones");
     Notification.requestPermission().then(function (p) {
-      if (p !== "granted") { pintarAviso(); return toast("No has dado permiso para las notificaciones"); }
+      if (p !== "granted") { pintarAviso(); pintarAsistente(); return toast("No has dado permiso para las notificaciones"); }
       return api("GET", "/api/config").then(function (c) {
         return swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64aBytes(c.vapidPublic) });
       }).then(function (sub) { return api("POST", "/api/suscripcion", sub.toJSON()); })
-        .then(function () { suscrito = true; pintarAviso(); return api("POST", "/api/prueba"); })
-        .then(function (r) { toast(r.enviadas ? "¡Listo! Te he mandado una notificación de prueba" : "Activadas, pero la prueba no llegó"); })
+        .then(function () { suscrito = true; pintarAviso(); pintarAsistente(); toast("Avisos activados"); })
         .catch(function (e) { toast("No se pudieron activar: " + e.message); });
     });
   }
@@ -409,20 +447,123 @@
       '<div class="k"><b>' + titulo + '</b><p>' + texto + '</p>' + (boton ? '<button class="btn" id="btnNotif">' + boton + '</button>' : '') + '</div></div></div></div>';
   }
   function pintarAviso() {
-    var html = "";
+    var html = "", probado = localStorage.getItem("avisosProbados") === "1";
     if (!soportaPush() && esIOS && !instalada) {
-      html = aviso("#ff9500", "Para recibir avisos en iPhone", "Pulsa <b>Compartir</b> y elige <b>Añadir a pantalla de inicio</b>. Luego abre Mis décimos desde ese icono y activa los avisos.");
+      html = aviso("#ff9500", "Para recibir avisos en iPhone", "Tienes que añadir la app a la pantalla de inicio y abrirla desde el icono.", "Ver cómo");
     } else if (!soportaPush()) {
       html = aviso("#8e8e93", "Este navegador no admite avisos", "Prueba con Chrome en Android o con Safari en iPhone, añadiendo la app a la pantalla de inicio.");
     } else if (Notification.permission === "denied") {
-      html = aviso("#8e8e93", "Notificaciones bloqueadas", "Actívalas en los ajustes del navegador para esta web y vuelve a abrir la app.");
+      html = aviso("#8e8e93", "Notificaciones bloqueadas", "Sin permiso no te puedo avisar si te toca algo.", "Ver cómo arreglarlo");
     } else if (!suscrito) {
-      html = aviso("#ff3b30", "Activa los avisos", "Te llega una notificación en cuanto salga premiado uno de tus números, aunque tengas la app cerrada.", "Activar avisos");
+      html = aviso("#ff3b30", "Activa los avisos", "Te llega una notificación en cuanto salga premiado uno de tus números, aunque tengas la app cerrada.", "Activar y probar");
+    } else if (!probado) {
+      html = aviso("#ff9500", "Comprueba que te llegan", "Haz una prueba rápida para asegurarte de que el día del sorteo te llegará el aviso.", "Hacer la prueba");
     }
     $("avisoNotif").innerHTML = html;
-    var b = $("btnNotif"); if (b) b.onclick = activarNotificaciones;
-    $("mNotifTxt").textContent = suscrito ? "Activadas en este dispositivo. Pulsa para enviar una prueba." : "Desactivadas en este dispositivo. Pulsa para activarlas.";
+    var b = $("btnNotif"); if (b) b.onclick = abrirAsistente;
+    $("mNotifTxt").textContent = !suscrito ? "Desactivadas en este dispositivo. Pulsa para activarlas." :
+      probado ? "Activadas y probadas en este dispositivo." : "Activadas. Pulsa para hacer la prueba.";
   }
+
+  // ---------- asistente: activar y probar los avisos
+  var esAndroid = /android/i.test(navigator.userAgent), RETRASO = 10;
+  var prueba = { fase: 0, hasta: 0, timer: null };  // fase 0 inicio, 1 esperando, 2 preguntar, 3 no llegó, 4 listo
+  var COMPARTIR = '<svg class="glifo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg>';
+  function paso(n, estado, titulo, cuerpo) {
+    return '<div class="row paso ' + estado + '"><span class="n">' + (estado === "hecho" ? "✓" : n) + '</span><div class="k"><b>' + titulo + "</b>" + cuerpo + "</div></div>";
+  }
+  function consejosNoLlega() {
+    if (esIOS) return "<ul><li>Abre la app desde el icono de la pantalla de inicio, no desde Safari.</li>" +
+      "<li>En <b>Ajustes, Notificaciones, Mis décimos</b>, activa Permitir notificaciones.</li>" +
+      "<li>Quita el modo Concentración o No molestar.</li></ul>";
+    if (esAndroid) return "<ul><li>En los ajustes del móvil, entra en <b>Aplicaciones, Chrome, Notificaciones</b> y comprueba que están activadas.</li>" +
+      "<li>Quita el ahorro de batería para Chrome.</li><li>Quita el modo No molestar.</li></ul>";
+    return "<ul><li>Comprueba que el navegador tiene permiso de notificaciones en los ajustes del sistema.</li><li>Quita el modo No molestar o Concentración.</li></ul>";
+  }
+  function pintarAsistente() {
+    var h = "", foot = "", f = prueba.fase, puede = soportaPush() && Notification.permission !== "denied";
+    // paso 1: permiso
+    if (!soportaPush() && esIOS && !instalada) {
+      h += paso(1, "actual", "Añádela a la pantalla de inicio", "<p>En iPhone los avisos solo funcionan así. Pulsa " + COMPARTIR +
+        " <b>Compartir</b> en Safari, elige <b>Añadir a pantalla de inicio</b> y abre Mis décimos desde el icono nuevo.</p>");
+    } else if (!soportaPush()) {
+      h += paso(1, "actual", "Usa otro navegador", "<p>Este no admite avisos. Usa Chrome en Android o Safari en iPhone.</p>");
+    } else if (Notification.permission === "denied") {
+      h += paso(1, "actual", "Desbloquea las notificaciones", esIOS
+        ? "<p>Ve a <b>Ajustes, Notificaciones, Mis décimos</b> y activa Permitir notificaciones. Luego vuelve aquí.</p>"
+        : "<p>Toca el icono que hay junto a la dirección de la web (o el menú ⋮, <b>Información del sitio</b>), entra en <b>Permisos</b> y permite las notificaciones.</p>") +
+        "";
+      h = h.replace(/<\/div><\/div>$/, '<div class="acciones" style="margin-top:10px"><button class="btn" id="avRecargar">Ya lo he cambiado</button></div></div></div>');
+    } else if (!suscrito) {
+      h += paso(1, "actual", "Permite las notificaciones", '<p>Pulsa el botón y, cuando te pregunte, elige <b>Permitir</b>.</p><button class="btn" id="avActivar">Activar avisos</button>');
+    } else {
+      h += paso(1, "hecho", "Avisos activados", "<p>Este dispositivo ya puede recibirlos.</p>");
+    }
+    // paso 2: aviso de prueba
+    if (!suscrito) h += paso(2, "bloq", "Recibe un aviso de prueba", "<p>Te mandaré uno igual que el del día del sorteo.</p>");
+    else if (f === 0) h += paso(2, "actual", "Recibe un aviso de prueba", "<p>Te mandaré uno igual que el del día del sorteo, a los " + RETRASO +
+      " segundos. Mientras, sal de la app o bloquea el móvil para ver cómo llega.</p>" + '<button class="btn" id="avEnviar">Enviar aviso de prueba</button>');
+    else if (f === 1) h += paso(2, "actual", "Sal de la app o bloquea el móvil", '<p>El aviso llega en <span class="cuenta" id="avCuenta">' +
+      Math.max(0, Math.ceil((prueba.hasta - Date.now()) / 1000)) + " s</span>. Después vuelve aquí.</p>");
+    else h += paso(2, "hecho", "Aviso de prueba enviado", "<p>Tenía que llegarte como «¡El número ha sido premiado! (prueba)».</p>");
+    // paso 3: confirmar
+    if (f < 2) h += paso(3, "bloq", "Confirma que te ha llegado", "<p>Así sabremos que el día del sorteo te avisará.</p>");
+    else if (f === 2) h += paso(3, "actual", "¿Te ha llegado el aviso?", '<div class="acciones" style="margin-top:10px"><button class="btn ok" id="avSi">Sí, ha llegado</button><button class="btn sec" id="avNo">No ha llegado</button></div>');
+    else if (f === 3) h += paso(3, "actual", "Vamos a arreglarlo", consejosNoLlega() + '<div class="acciones" style="margin-top:10px"><button class="btn" id="avOtra">Probar otra vez</button></div>');
+    else h += paso(3, "hecho", "¡Todo listo!", "<p>El día del sorteo te avisaré en cuanto salga premiado uno de tus números.</p>");
+    if (f === 3) foot = "Si sigue sin llegar, díselo a quien te invitó.";
+    if (!puede && !(esIOS && !instalada)) foot = "";
+    $("avPasos").innerHTML = h; $("avFoot").textContent = foot;
+    $("avCerrar").textContent = f === 4 ? "Cerrar" : "Ahora no";
+    var b;
+    if ((b = $("avActivar"))) b.onclick = activarNotificaciones;
+    if ((b = $("avRecargar"))) b.onclick = function () { location.reload(); };
+    if ((b = $("avEnviar"))) b.onclick = enviarPrueba;
+    if ((b = $("avOtra"))) b.onclick = enviarPrueba;
+    if ((b = $("avSi"))) b.onclick = function () {
+      prueba.fase = 4; localStorage.setItem("avisosProbados", "1"); pintarAsistente(); pintarAviso();
+      api("POST", "/api/avisos-ok", { ok: true }).catch(function () {});
+    };
+    if ((b = $("avNo"))) b.onclick = function () { prueba.fase = 3; pintarAsistente(); };
+  }
+  function enviarPrueba() {
+    api("POST", "/api/prueba", { tipo: "premio", retraso: RETRASO }).then(function (r) {
+      if (!r.dispositivos) { suscrito = false; pintarAviso(); pintarAsistente(); return toast("Este dispositivo no está dado de alta. Activa los avisos otra vez."); }
+      prueba.fase = 1; prueba.hasta = Date.now() + RETRASO * 1000; pintarAsistente();
+      clearInterval(prueba.timer);
+      prueba.timer = setInterval(function () {
+        var quedan = Math.ceil((prueba.hasta - Date.now()) / 1000);
+        if (quedan <= -2) { clearInterval(prueba.timer); prueba.fase = 2; pintarAsistente(); }  // margen por si tarda un poco
+        else if ($("avCuenta")) $("avCuenta").textContent = Math.max(0, quedan) + " s";
+      }, 500);
+    }).catch(function (e) { toast(e.message); });
+  }
+  function abrirAsistente() {
+    if (prueba.fase === 4 || prueba.fase === 3) prueba.fase = 0;
+    pintarAsistente(); abrirHoja("sheetAvisos");
+  }
+  $("avCerrar").onclick = cerrarHoja;
+
+  // ---------- pasos en la bienvenida, según el dispositivo
+  function pintarBienvenida() {
+    var iosSinInstalar = esIOS && !instalada, h = "";
+    $("wInstalar").innerHTML = iosSinInstalar ? '<div class="sec"><div class="group"><div class="row aviso"><span class="ic" style="background:#ff9500">' + BELL +
+      '</span><div class="k"><b>En iPhone, instálala antes de entrar</b><p>Si entras desde Safari, los avisos no funcionarán. Sigue estos pasos y entra desde el icono.</p></div></div></div></div>' : "";
+    $("wForm").hidden = iosSinInstalar; $("wEntrar").hidden = iosSinInstalar; $("wSinInstalar").hidden = !iosSinInstalar;
+    $("wPasosTit").textContent = iosSinInstalar ? "Cómo instalarla" : "Para que te lleguen los avisos";
+    if (iosSinInstalar) {
+      h = paso(1, "", "Pulsa " + COMPARTIR + " Compartir", "<p>Es el cuadrado con la flecha, en la barra de Safari.</p>") +
+        paso(2, "", "Elige «Añadir a pantalla de inicio»", "<p>Baja en el menú hasta encontrarlo y pulsa <b>Añadir</b>.</p>") +
+        paso(3, "", "Abre Mis décimos desde el icono", "<p>Entra allí con tu nombre y el código de invitación. Hace falta iOS 16.4 o posterior.</p>");
+    } else {
+      h = paso(1, "", "Entra con tu nombre y el código", "<p>El código te lo da quien te pasó el enlace.</p>") +
+        paso(2, "", "Permite las notificaciones", "<p>La app te lo pedirá. Pulsa <b>Permitir</b>.</p>") +
+        paso(3, "", "Haz la prueba", "<p>Te mando un aviso de prueba para comprobar que llega a tu móvil.</p>") +
+        (esAndroid && !instalada ? paso(4, "", "Instálala (opcional)", "<p>En Chrome, menú ⋮ y <b>Añadir a pantalla de inicio</b>. Así la abres como una app más.</p>") : "");
+    }
+    $("wPasosLista").innerHTML = h;
+  }
+  $("wSinInstalar").onclick = function () { $("wForm").hidden = false; $("wEntrar").hidden = false; $("wSinInstalar").hidden = true; $("wNombre").focus(); };
 
   // ---------- pintar
   function agrupado(s) {
@@ -549,9 +690,7 @@
   // ---------- menú
   $("menuBtn").onclick = function () { pintarAviso(); $("mInstalar").hidden = !promptInstalar; abrirHoja("sheetMenu"); };
   $("mNotif").onclick = function () {
-    cerrarHoja();
-    if (suscrito) api("POST", "/api/prueba").then(function (r) { toast(r.enviadas ? "Notificación de prueba enviada" : "No se pudo enviar la prueba"); }).catch(function (e) { toast(e.message); });
-    else activarNotificaciones();
+    cerrarHoja(); abrirAsistente();
   };
   $("mInvitar").onclick = function () {
     cerrarHoja();
@@ -581,6 +720,7 @@
   function mostrarBienvenida() {
     $("vApp").hidden = true; $("vBienvenida").hidden = false;
     $("wCodigo").value = localStorage.getItem("invitacion") || "";
+    pintarBienvenida();
   }
   $("wEntrar").onclick = function () {
     var n = $("wNombre").value.trim(), c = $("wCodigo").value.trim().toUpperCase();
@@ -599,6 +739,11 @@
     pintar(); pintarAviso();
     api("GET", "/api/yo").then(function (d) {
       decimos = d.decimos; nombre = d.nombre; localStorage.setItem("nombre", nombre); pintar();
+      // primera vez en este dispositivo: abrir el asistente para activar y probar los avisos
+      if (localStorage.getItem("avisosProbados") !== "1" && !localStorage.getItem("asistenteVisto")) {
+        localStorage.setItem("asistenteVisto", "1");
+        setTimeout(function () { if (!hojaAbierta) abrirAsistente(); }, 700);
+      }
     }).catch(function (e) { if (token) toast(e.message); });
     revisarSuscripcion().then(pintarAviso);
     cargarEstado(sorteo).then(function () { return cargarResultados(sorteo, false); }).catch(function () {}).then(pintar);
