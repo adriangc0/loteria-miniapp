@@ -201,6 +201,17 @@
   .ajuste .k { display: block; margin-bottom: 8px; }
   .version { margin: 22px 16px 0; font-size: 13px; color: var(--label3); text-align: center; }
   @media (prefers-reduced-motion: reduce) { .drawer, .drawer-bg { transition: none !important; } }
+
+  /* instalar */
+  .big.sec { background: var(--fill); color: var(--tint); margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .big.sec svg.i { font-size: 20px; }
+  .flecha { align-self: center; margin-top: 4px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--blue); font-size: 15px; font-weight: 600;
+    letter-spacing: -.24px; pointer-events: none; animation: bote 1.3s ease-in-out infinite; }
+  .flecha svg { width: 30px; height: 30px; }
+  @keyframes bote { 50% { transform: translateY(8px); } }
+  @media (prefers-reduced-motion: reduce) { .flecha { animation: none; } }
+  .cerrarAviso { position: absolute; top: 6px; right: 6px; border: 0; background: none; color: var(--label3); width: 36px; height: 36px; font-size: 15px; }
 </style>
 </head>
 <body>
@@ -223,10 +234,13 @@
     <div class="sec" id="wPasos">
       <h2 class="sec-h" id="wPasosTit">Instálala para recibir avisos</h2>
       <div class="group" id="wPasosLista"></div>
+      <p class="foot" id="wPasosPie" hidden>¿La has abierto desde WhatsApp? Pulsa primero el icono de Safari para abrirla allí.</p>
     </div>
     <div style="flex:1;min-height:32px"></div>
     <button class="big" id="wEntrar">Empezar</button>
+    <button class="big sec" id="wInstalarBtn" hidden><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Instalar en el móvil</button>
     <button class="textlink" id="wSinInstalar" hidden>Entrar sin instalarla</button>
+    <div class="flecha" id="wFlecha" hidden>Compartir está aquí abajo<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M6 13l6 6 6-6"/></svg></div>
   </div>
 </section>
 
@@ -249,6 +263,7 @@
     <button data-s="navidad" class="on">Navidad<small id="cNav"></small></button>
     <button data-s="nino">El Niño<small id="cNino"></small></button>
   </div>
+  <div id="avisoInstalar"></div>
   <div id="avisoNotif"></div>
   <div id="resumen"></div>
   <div class="sec" id="secLista">
@@ -516,9 +531,31 @@
       html = aviso("#ff9500", "Comprueba que te llegan", "Es un momento.", "Probar");
     }
     $("avisoNotif").innerHTML = html;
+    pintarAvisoInstalar();
     var b = $("btnNotif"); if (b) b.onclick = abrirAsistente;
     $("mNotifTxt").textContent = !suscrito ? "Desactivadas en este dispositivo. Pulsa para activarlas." :
       probado ? "Activadas y probadas en este dispositivo." : "Activadas. Pulsa para hacer la prueba.";
+  }
+
+  function pintarAvisoInstalar() {
+    var ver = promptInstalar && !instalada && localStorage.getItem("instalarOculto") !== "1";
+    $("avisoInstalar").innerHTML = !ver ? "" : '<div class="sec"><div class="group"><div class="row aviso"><span class="ic" style="background:var(--blue)">' +
+      '<svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span><div class="k"><b>Tenla como una app</b>' +
+      '<p>Un toque y aparece en tu pantalla de inicio.</p><button class="btn" id="btnInstalar">Instalar</button></div>' +
+      '<button class="cerrarAviso" id="btnInstalarNo" aria-label="Ocultar">✕</button></div></div></div>';
+    if ($("btnInstalar")) {
+      $("btnInstalar").onclick = instalar;
+      $("btnInstalarNo").onclick = function () { localStorage.setItem("instalarOculto", "1"); pintarAvisoInstalar(); };
+    }
+  }
+  // Abre la ventana de instalar del propio navegador (Chrome en Android y escritorio). En iPhone no existe.
+  function instalar() {
+    if (!promptInstalar) return;
+    var p = promptInstalar; p.prompt();
+    p.userChoice.then(function (r) {
+      if (r.outcome === "accepted") { promptInstalar = null; toast("Instalada. Ya la tienes en la pantalla de inicio"); }
+      pintarAvisoInstalar(); if (!$("vBienvenida").hidden) pintarBienvenida();
+    });
   }
 
   // ---------- asistente: activar y probar los avisos
@@ -605,15 +642,19 @@
     // En iPhone los avisos solo funcionan con la app instalada: se enseña cómo, en tres líneas.
     var iosSinInstalar = esIOS && !instalada;
     $("wInstalar").innerHTML = "";
+    $("wInstalarBtn").hidden = !promptInstalar || instalada;
+    $("wFlecha").hidden = true;
     $("wForm").hidden = iosSinInstalar; $("wEntrar").hidden = iosSinInstalar; $("wSinInstalar").hidden = !iosSinInstalar;
     $("wPasos").hidden = !iosSinInstalar;
     $("wCodigoAyuda").hidden = !!$("wCodigo").value;
     $("wPasosLista").innerHTML = !iosSinInstalar ? "" :
-      paso(1, "", "Pulsa " + COMPARTIR + " Compartir", "") +
-      paso(2, "", "Añadir a pantalla de inicio", "") +
+      paso(1, "", "Pulsa " + COMPARTIR + " Compartir", "<p>Si no lo ves, pulsa ⋯ primero.</p>") +
+      paso(2, "", "Añadir a pantalla de inicio", "<p>Si no aparece, baja en la lista.</p>") +
       paso(3, "", "Abre la app desde el icono", "");
+    $("wPasosPie").hidden = false;
+    $("wFlecha").hidden = !/iphone|ipod/i.test(navigator.userAgent);  // en iPad, Compartir está arriba
   }
-  $("wSinInstalar").onclick = function () { $("wForm").hidden = false; $("wEntrar").hidden = false; $("wSinInstalar").hidden = true; $("wPasos").hidden = true; $("wNombre").focus(); };
+  $("wSinInstalar").onclick = function () { $("wForm").hidden = false; $("wEntrar").hidden = false; $("wSinInstalar").hidden = true; $("wPasos").hidden = true; $("wFlecha").hidden = true; $("wNombre").focus(); };
 
   // ---------- pintar
   function agrupado(s) {
@@ -837,8 +878,13 @@
     mostrarBienvenida();
   }
 
-  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); promptInstalar = e; });
-  $("mInstalar").onclick = function () { cerrarMenu(); if (promptInstalar) { promptInstalar.prompt(); promptInstalar = null; } };
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault(); promptInstalar = e;
+    if (!$("vBienvenida").hidden) pintarBienvenida(); else pintarAvisoInstalar();
+  });
+  window.addEventListener("appinstalled", function () { promptInstalar = null; pintarAvisoInstalar(); if (!$("vBienvenida").hidden) pintarBienvenida(); });
+  $("mInstalar").onclick = function () { cerrarMenu(); instalar(); };
+  $("wInstalarBtn").onclick = instalar;
 
   // ---------- bienvenida
   function mostrarBienvenida() {
